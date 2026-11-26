@@ -1,0 +1,3 @@
+{% extends 'base.html' %}{% block title %}Sign in · KAANIX{% endblock %}{% block content %}
+<section class="login-card"><img class="login-app-logo" src="{{ url_for('static',filename='kaanix-pos-logo.png',v='20260821') }}" alt="KAANIX POS"><p class="eyebrow">KAANIX POS</p><h1>Business, in view.</h1><p class="muted">Sign in to your secure cloud dashboard.</p>
+<form method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><label>Email or username<input name="identity" autocomplete="username" required autofocus></label><label>Password<input type="password" name="password" autocomplete="current-password" required></label><button class="primary">Sign in</button></form></section>{% endblock %}

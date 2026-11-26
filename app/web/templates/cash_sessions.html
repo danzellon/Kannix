@@ -1,0 +1,54 @@
+{% extends 'base.html' %}{% block title %}POS Sessions · KAANIX{% endblock %}{% block content %}
+{% set filtered = request.args.get('date') or request.args.get('branch_id') or request.args.get('status') %}
+<div class="page-head fin-head"><div><p class="eyebrow">CASH DRAWER CONTROL</p><h1>POS Sessions</h1><p>Choose the branch and pricing policy before selling.</p></div></div>
+
+{% if can('pos_sessions.open') %}
+<form method="post" action="{{ url_for('pos_session_open') }}" class="panel pos-open-card">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+  <div class="pos-open-head">
+    <span class="pos-open-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="6" width="19" height="13" rx="2"/><path d="M2.5 10h19"/><path d="M16 15h2.5"/><path d="M5 6l11-3 1 3"/></svg></span>
+    <div><h2>Open a new session</h2><p>Count the cash in the drawer and start selling.</p></div>
+  </div>
+  <div class="pos-open-fields">
+    <label class="fin-field"><span>Branch</span><select name="branch_id">{% for b in branches %}<option value="{{ b.id }}">{{ b.name }}</option>{% endfor %}</select></label>
+    <label class="fin-field"><span>Price Mode</span><select name="price_mode"><option>RETAIL</option><option>WHOLESALE</option>{% if allow_cost %}<option>COST</option>{% endif %}</select></label>
+    <label class="fin-field"><span>Opening Cash</span><span class="pos-money"><i>{{ currency_symbol }}</i><input name="opening_cash" type="number" min="0" step=".01" required placeholder="0.00"></span></label>
+    <label class="fin-field"><span>Opening Note</span><input name="opening_note" placeholder="Optional"></label>
+    <button class="action-button pos-open-btn"><svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>Open Session</button>
+  </div>
+</form>
+{% endif %}
+
+<form class="panel filter-bar fin-filters pos-filters">
+  <label class="fin-field"><span>Date</span><input type="date" name="date" value="{{ request.args.get('date','') }}"></label>
+  <label class="fin-field"><span>Branch</span><select name="branch_id"><option value="">All branches</option>{% for b in branches %}<option value="{{ b.id }}" {{ 'selected' if request.args.get('branch_id')|int==b.id }}>{{ b.name }}</option>{% endfor %}</select></label>
+  <label class="fin-field"><span>Status</span><select name="status"><option value="">All statuses</option><option {{ 'selected' if request.args.get('status')=='OPEN' }}>OPEN</option><option {{ 'selected' if request.args.get('status')=='CLOSED' }}>CLOSED</option></select></label>
+  <div class="fin-actions"><button>Filter</button>{% if filtered %}<a class="fin-clear" href="{{ request.path }}">Clear</a>{% endif %}</div>
+</form>
+
+<section class="panel table-panel fin-table-panel">
+  <div class="fin-table-head"><h2>Sessions</h2><span class="fin-count">{{ result.total }} {{ 'session' if result.total == 1 else 'sessions' }}{% if filtered %} · filtered{% endif %}</span></div>
+  <div class="fin-table-scroll">
+  <table class="fin-table">
+    <thead><tr><th>Cashier</th><th>Branch</th><th>Price Mode</th><th>Opened</th><th>Status</th><th class="number">Opening</th><th class="number">Expected</th><th class="number">Actual</th><th class="number">Difference</th></tr></thead>
+    <tbody>
+    {% for row in result.rows %}{% set cashier = users.get(row.opened_by_user_id,'User') %}
+    <tr>
+      <td><a class="party party-link" href="{{ url_for('pos_session_detail',row_id=row.id) }}"><span class="party-avatar" aria-hidden="true">{{ (cashier|string|trim or '?')[:1]|upper }}</span><span class="party-name">{{ cashier }}</span></a></td>
+      <td>{{ branch_names.get(row.branch_id,'Branch') }}</td>
+      <td><span class="mode-pill mode-{{ row.price_mode|lower }}">{{ row.price_mode }}</span></td>
+      <td class="fin-muted">{{ display_datetime(row.opened_at_utc) }}</td>
+      <td><span class="session-status {{ 'is-open' if row.status=='OPEN' else 'is-closed' }}">{{ row.status }}</span></td>
+      <td class="number fin-mono">{{ currency_symbol }} {{ money(row.opening_cash) }}</td>
+      <td class="number fin-mono">{{ currency_symbol }} {{ money(row.expected_cash) }}</td>
+      <td class="number fin-mono">{{ currency_symbol ~ ' ' ~ money(row.actual_cash) if row.actual_cash is not none else '—' }}</td>
+      <td class="number fin-total">{% if row.difference is not none %}<span class="diff {{ 'is-short' if row.difference < 0 else ('is-over' if row.difference > 0 else 'is-even') }}">{{ currency_symbol ~ ' ' ~ money(row.difference) }}</span>{% else %}<span class="fin-muted">—</span>{% endif %}</td>
+    </tr>
+    {% else %}
+    <tr><td colspan="9" class="empty fin-empty"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="6" width="19" height="13" rx="2"/><path d="M2.5 10h19"/><path d="M16 15h2.5"/></svg><b>No sessions found.</b>{% if filtered %}<span>Try changing or clearing the filters.</span>{% elif can('pos_sessions.open') %}<span>Open a session above to start selling.</span>{% endif %}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  {% include '_pagination.html' %}
+</section>{% endblock %}

@@ -1,0 +1,284 @@
+{% extends 'base.html' %}{% block title %}{{ 'Edit' if product else 'Add' }} Product · KAANIX{% endblock %}{% block content %}{% set a=product.attributes if product else {} %}<div class="page-head"><div><p class="eyebrow">ONLINE INVENTORY WRITE</p><h1>{{ 'Edit Product' if product else 'Add Product' }}</h1><p>Stock cannot be directly edited after creation.</p></div></div>
+<form class="panel inventory-form online-required" method="post" enctype="multipart/form-data"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><section class="product-image-field"><h2>Product Image</h2><div class="product-image-preview">{% if product and a.get('image_ext') %}<img id="product-image-preview" src="{{ url_for('product_image',row_id=product.id,v=a.get('image_version','')) }}" alt="{{ product.name }}">{% else %}<div id="product-image-placeholder">No image selected</div><img id="product-image-preview" alt="Product image preview" hidden>{% endif %}</div><label>Choose Image<input id="product-image-input" type="file" name="product_image" accept="image/png,image/jpeg,image/webp"></label><small>PNG, JPG/JPEG or WebP · maximum 2 MiB.</small>{% if product and a.get('image_ext') %}<label class="check"><input type="checkbox" name="remove_image" value="1"> Remove current image</label>{% endif %}</section><div class="form-grid"><label>Product Name<input name="name" required maxlength="250" value="{{ product.name if product else request.form.get('name','') }}"></label><label>Category<input id="product-category" name="category" list="product-category-list" required maxlength="120" autocomplete="off" value="{{ a.get('category','') if a else request.form.get('category','') }}" placeholder="Search category"><datalist id="product-category-list">{% for c in categories %}<option value="{{ c.name }}"></option>{% endfor %}</datalist><button type="button" id="quick-add-category" style="margin-top:6px;">+ Quick Add Category</button></label><label>Brand <small>(Optional)</small><input id="product-brand" name="brand" list="product-brand-list" maxlength="120" autocomplete="off" value="{{ a.get('brand','') if a else request.form.get('brand','') }}" placeholder="Search brand"><datalist id="product-brand-list"></datalist><small id="product-brand-help">Select a category to see its brands.</small><button type="button" id="quick-add-brand" style="margin-top:6px;">+ Quick Add Brand</button></label><label>Barcode<input name="barcode" maxlength="120" value="{{ a.get('barcode','') if a else request.form.get('barcode','') }}" placeholder="Leave blank to auto-generate"></label><label>Purchase / Cost Price<input type="number" step="0.01" min="0" name="purchase_price" required value="{{ a.get('purchase_price',0) if a else request.form.get('purchase_price',0) }}"></label><label>Retail Price<input type="number" step="0.01" min="0" name="selling_price" required value="{{ a.get('selling_price',0) if a else request.form.get('selling_price',0) }}"></label><label>Wholesale Price<input type="number" step="0.01" min="0" name="wholesale_price" required value="{{ a.get('wholesale_price',a.get('selling_price',0)) if a else request.form.get('wholesale_price',request.form.get('selling_price',0)) }}"></label><label>Low Stock / Reorder Level<input type="number" step="1" min="0" name="low_stock_level" value="{{ a.get('low_stock_level',0) if a else request.form.get('low_stock_level',0) }}"></label>{% if not product %}<label>Opening Stock Quantity<input type="number" step="1" min="0" name="opening_stock" value="{{ request.form.get('opening_stock',0) }}"></label><label>Opening Stock Branch<select name="branch_id" required>{% for b in branches %}<option value="{{ b.id }}">{{ b.name }}</option>{% endfor %}</select></label><label>Opening Warehouse<select name="warehouse_id"><option value="">Select warehouse</option>{% for w in warehouses %}<option value="{{ w.id }}" data-branch="{{ w.branch_id }}">{{ w.name }}</option>{% endfor %}</select></label><label class="check"><input type="checkbox" name="is_active" value="1" checked> Active product</label>{% endif %}</div><p class="offline-write-warning" hidden>Internet connection required for inventory changes.</p><button class="primary form-submit">{{ 'Save Product' if product else 'Create Product + Opening Stock' }}</button></form>{% endblock %}
+{% block scripts %}<script>
+var productForm=document.querySelector('.inventory-form'),productGrid=productForm&&productForm.querySelector('.form-grid');
+if(productGrid){
+  var typeLabel=document.createElement('label');typeLabel.textContent='Item Type';
+  var typeSelect=document.createElement('select');typeSelect.name='product_type';typeSelect.id='product-type';
+  ['PRODUCT','SERVICE','DELIVERY'].forEach(function(value){var option=document.createElement('option');option.value=value;option.textContent=value.charAt(0)+value.slice(1).toLowerCase();if(value==={{ (product.product_type if product and product.product_type else 'PRODUCT')|tojson }})option.selected=true;typeSelect.appendChild(option)});
+  typeLabel.appendChild(typeSelect);productGrid.insertBefore(typeLabel,productGrid.firstChild);
+  function applyItemType(){var inventory=typeSelect.value==='PRODUCT';['purchase_price','wholesale_price','low_stock_level','opening_stock','warehouse_id','branch_id'].forEach(function(name){var field=productForm.elements[name];if(field){field.disabled=!inventory;field.closest('label').hidden=!inventory;if(!inventory&&name==='opening_stock')field.value='0'}});var submit=productForm.querySelector('.form-submit');if(submit)submit.textContent=inventory?{{ ('Save Product' if product else 'Create Product + Opening Stock')|tojson }}:{{ ('Save Item' if product else 'Create Non-inventory Item')|tojson }}}
+  typeSelect.addEventListener('change',applyItemType);applyItemType();
+}
+document.querySelectorAll('.online-required').forEach(function(f){
+  f.addEventListener('submit',function(e){
+    if(!navigator.onLine){
+      e.preventDefault();
+      f.querySelector('.offline-write-warning').hidden=false;
+    }
+  });
+});
+
+var input=document.getElementById('product-image-input'),
+    preview=document.getElementById('product-image-preview'),
+    placeholder=document.getElementById('product-image-placeholder');
+
+if(input)input.addEventListener('change',function(){
+  var file=this.files&&this.files[0];
+  if(!file)return;
+  var reader=new FileReader();
+  reader.onload=function(){
+    preview.src=reader.result;
+    preview.hidden=false;
+    if(placeholder)placeholder.hidden=true;
+  };
+  reader.readAsDataURL(file);
+});
+
+var categoryBrandMap={
+{% for c in categories %}
+  {{ c.name|tojson }}: {{ brands_by_category.get(c.id, [])|tojson }}{{ "," if not loop.last else "" }}
+{% endfor %}
+};
+
+var allActiveBrands=[];
+Object.keys(categoryBrandMap).forEach(function(key){
+  categoryBrandMap[key].forEach(function(name){
+    if(!allActiveBrands.some(function(x){return x.toLowerCase()===name.toLowerCase();})){
+      allActiveBrands.push(name);
+    }
+  });
+});
+allActiveBrands.sort(function(a,b){return a.localeCompare(b);});
+
+var categoryInput=document.getElementById('product-category'),
+    brandInput=document.getElementById('product-brand'),
+    brandList=document.getElementById('product-brand-list'),
+    brandHelp=document.getElementById('product-brand-help');
+
+function categoryKey(value){
+  var wanted=(value||'').trim().toLowerCase();
+  var keys=Object.keys(categoryBrandMap);
+  for(var i=0;i<keys.length;i++){
+    if(keys[i].toLowerCase()===wanted)return keys[i];
+  }
+  return null;
+}
+
+function refreshBrandOptions(clearInvalid){
+  if(!categoryInput || !brandInput || !brandList)return;
+
+  var key=categoryKey(categoryInput.value);
+  var brands=key ? allActiveBrands : [];
+
+  brandList.innerHTML='';
+
+  brands.forEach(function(name){
+    var option=document.createElement('option');
+    option.value=name;
+    brandList.appendChild(option);
+  });
+
+  if(brandHelp){
+    if(!key){
+      brandHelp.textContent='Select a valid category first.';
+    }else if(brands.length){
+      brandHelp.textContent=brands.length+' active brand'+(brands.length===1?'':'s')+' available.';
+    }else{
+      brandHelp.textContent='No active brands available. You can use Quick Add Brand.';
+    }
+  }
+
+  if(clearInvalid && brandInput.value.trim()){
+    var current=brandInput.value.trim().toLowerCase();
+    var valid=brands.some(function(name){
+      return name.toLowerCase()===current;
+    });
+
+    if(!valid)brandInput.value='';
+  }
+}
+
+if(categoryInput){
+  categoryInput.addEventListener('change',function(){
+    refreshBrandOptions(true);
+  });
+
+  categoryInput.addEventListener('input',function(){
+    refreshBrandOptions(false);
+  });
+}
+
+refreshBrandOptions(false);
+
+async function quickAddRequest(url,data){
+  var body=new URLSearchParams();
+
+  Object.keys(data).forEach(function(key){
+    body.append(key,data[key]);
+  });
+
+  body.append('csrf_token',window.kaanixCsrf);
+
+  var response=await fetch(url,{
+    method:'POST',
+    headers:{
+      'Content-Type':'application/x-www-form-urlencoded;charset=UTF-8',
+      'X-CSRF-Token':window.kaanixCsrf
+    },
+    body:body.toString()
+  });
+
+  var result;
+
+  try{
+    result=await response.json();
+  }catch(e){
+    throw new Error('Unable to process the request.');
+  }
+
+  if(!response.ok || !result.ok){
+    throw new Error(result.error || 'Unable to save.');
+  }
+
+  return result;
+}
+
+
+var quickCategoryButton=document.getElementById('quick-add-category');
+
+if(quickCategoryButton){
+  quickCategoryButton.addEventListener('click',async function(){
+    var name=window.prompt('New Category name:');
+
+    if(name===null)return;
+
+    name=name.trim();
+
+    if(!name){
+      window.alert('Category name is required.');
+      return;
+    }
+
+    quickCategoryButton.disabled=true;
+
+    try{
+      var result=await quickAddRequest(
+        {{ url_for('product_quick_add_category')|tojson }},
+        {name:name}
+      );
+
+      categoryBrandMap[result.name]=categoryBrandMap[result.name] || [];
+
+      var categoryList=document.getElementById('product-category-list');
+
+      if(categoryList){
+        var exists=Array.from(categoryList.options).some(function(option){
+          return option.value.toLowerCase()===result.name.toLowerCase();
+        });
+
+        if(!exists){
+          var option=document.createElement('option');
+          option.value=result.name;
+          categoryList.appendChild(option);
+        }
+      }
+
+      categoryInput.value=result.name;
+      brandInput.value='';
+      refreshBrandOptions(false);
+
+      window.alert(
+        result.created
+          ? 'Category added.'
+          : 'Category already existed and has been selected.'
+      );
+
+    }catch(error){
+      window.alert(error.message);
+    }finally{
+      quickCategoryButton.disabled=false;
+    }
+  });
+}
+
+
+var quickBrandButton=document.getElementById('quick-add-brand');
+
+if(quickBrandButton){
+  quickBrandButton.addEventListener('click',async function(){
+    var key=categoryKey(categoryInput.value);
+
+    if(!key){
+      window.alert('Select a valid Category first.');
+      categoryInput.focus();
+      return;
+    }
+
+    var name=window.prompt('New Brand name for '+key+':');
+
+    if(name===null)return;
+
+    name=name.trim();
+
+    if(!name){
+      window.alert('Brand name is required.');
+      return;
+    }
+
+    quickBrandButton.disabled=true;
+
+    try{
+      var result=await quickAddRequest(
+        {{ url_for('product_quick_add_brand')|tojson }},
+        {
+          category:key,
+          name:name
+        }
+      );
+
+      var brands=categoryBrandMap[key] || [];
+
+      var exists=brands.some(function(existing){
+        return existing.toLowerCase()===result.brand.toLowerCase();
+      });
+
+      if(!exists){
+        brands.push(result.brand);
+
+        brands.sort(function(a,b){
+          return a.localeCompare(b);
+        });
+
+        categoryBrandMap[key]=brands;
+      }
+
+      if(!allActiveBrands.some(function(existing){
+        return existing.toLowerCase()===result.brand.toLowerCase();
+      })){
+        allActiveBrands.push(result.brand);
+        allActiveBrands.sort(function(a,b){
+          return a.localeCompare(b);
+        });
+      }
+
+      brandInput.value=result.brand;
+      refreshBrandOptions(false);
+
+      if(result.brand_created){
+        window.alert('Brand added and linked to '+key+'.');
+      }else if(result.link_created){
+        window.alert('Existing Brand linked to '+key+'.');
+      }else{
+        window.alert('Brand was already linked and has been selected.');
+      }
+
+    }catch(error){
+      window.alert(error.message);
+    }finally{
+      quickBrandButton.disabled=false;
+    }
+  });
+}
+
+</script>{% endblock %}

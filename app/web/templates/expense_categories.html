@@ -1,0 +1,30 @@
+{% extends 'base.html' %}{% block title %}Expense Categories · KAANIX{% endblock %}{% block content %}
+<div class="page-head fin-head"><div><p class="eyebrow">SPENDING</p><h1>Expense Categories</h1><p>Categories are scoped to this company.</p></div><div class="page-actions"><a class="action-button action-secondary" href="{{ url_for('expenses_page') }}">← Back to expenses</a></div></div>
+
+<section class="panel table-panel fin-table-panel inv-section">
+  <div class="inv-section-head">
+    <span class="inv-card-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><circle cx="7.5" cy="7.5" r="1.5"/></svg></span>
+    <div><h2>Categories</h2><p>Used to group expenses in reports.</p></div>
+    <span class="fin-count">{{ rows|length }} {{ 'category' if rows|length == 1 else 'categories' }}</span>
+  </div>
+  <div class="inv-section-tools" style="grid-template-columns:minmax(0,560px)">
+    <form method="post" class="inv-create">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <label class="fin-field"><span>New category</span><input name="name" maxlength="120" required placeholder="e.g. Rent, Utilities, Salaries"></label>
+      <button class="primary"><svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Add category</button>
+    </form>
+  </div>
+  <div class="fin-table-scroll">
+  <table class="fin-table"><thead><tr><th>Category</th><th>Status</th><th></th></tr></thead><tbody>
+  {% for row in rows %}
+  <tr>
+    <td><span class="prod-name">{{ row.name }}</span></td>
+    <td><span class="status-pill {{ 'is-active' if row.is_active else 'is-archived' }}">{{ 'Active' if row.is_active else 'Inactive' }}</span></td>
+    <td class="number"><form method="post" action="{{ url_for('expense_category_toggle',category_id=row.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button class="row-action {{ 'row-action-danger' if row.is_active else '' }}">{{ 'Deactivate' if row.is_active else 'Activate' }}</button></form></td>
+  </tr>
+  {% else %}
+  <tr><td colspan="3" class="empty fin-empty"><b>No expense categories yet.</b><span>Add your first category above.</span></td></tr>
+  {% endfor %}
+  </tbody></table>
+  </div>
+</section>{% endblock %}

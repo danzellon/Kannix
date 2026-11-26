@@ -1,0 +1,15 @@
+<header class="report-print-header print-only">
+  <div class="report-identity">
+    {% if business_settings.logo_ext %}<img src="{{ url_for('company_logo') }}" alt="Company logo">{% endif %}
+    <div>
+      <h1>{{ business_settings.legal_name or 'KAANIX' }}</h1>
+      {% if report_branch_name %}<p><b>{{ report_branch_name }}</b></p>{% endif %}
+      {% if business_settings.address %}<p>{{ business_settings.address }}{% if business_settings.city %}, {{ business_settings.city }}{% endif %}</p>{% elif business_settings.city %}<p>{{ business_settings.city }}</p>{% endif %}
+      {% if business_settings.phone %}<p>Phone: {{ business_settings.phone }}</p>{% endif %}
+      {% if business_settings.email %}<p>Email: {{ business_settings.email }}</p>{% endif %}
+      {% if business_settings.ntn %}<p>NTN: {{ business_settings.ntn }}</p>{% endif %}
+      {% if business_settings.strn %}<p>STRN: {{ business_settings.strn }}</p>{% endif %}
+    </div>
+  </div>
+  <div class="report-title"><h2>{{ report_title or title }}</h2>{% if report_period %}<p>{{ report_period }}</p>{% endif %}<p>Generated {{ display_datetime(generated_at) }}</p></div>
+</header>

@@ -1,0 +1,5 @@
+{% extends 'base.html' %}{% block title %}Inventory Audit · KAANIX{% endblock %}{% block content %}<div class="page-head"><div><p class="eyebrow">ATTRIBUTABLE CHANGES</p><h1>Inventory Audit</h1><p>Product, category, import and adjustment actions.</p></div></div><form class="panel filter-bar"><input name="q" value="{{ request.args.get('q','') }}" placeholder="Action or entity ID"><input name="action" value="{{ request.args.get('action','') }}" placeholder="Exact action"><button>Search</button><a href="{{ request.path }}">Clear</a></form><section class="panel table-panel"><table><thead><tr><th>Date/time</th><th>Action</th><th>Entity</th><th>Branch</th><th>User</th><th>Details</th></tr></thead><tbody>{% for row in result.rows %}<tr><td>{{ display_datetime(row.created_at_utc) }}</td><td>{{ row.action }}</td><td><code>{{ row.entity_global_id }}</code></td><td>{{ row.branch_id or 'Company-wide' }}</td><td>{{ row.user_id }}</td><td>{{ (row.details or {}).get('reason','') }} {{ (row.details or {}).get('notes','') }}</td></tr>{% endfor %}</tbody></table>{% include '_pagination.html' %}</section>{% endblock %}
+
+
+
+

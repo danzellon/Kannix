@@ -1,0 +1,28 @@
+{% extends 'base.html' %}{% block title %}Outstanding Udhar · KAANIX{% endblock %}{% block content %}{% with report_title='Outstanding Credit / Udhar',report_period='Current balances' %}{% include '_report_header.html' %}{% endwith %}
+<div class="page-head fin-head no-print"><div><p class="eyebrow">CUSTOMER RECEIVABLES</p><h1>Outstanding Credit / Udhar</h1><p>Authorized-branch receivables, derived from immutable ledger entries.</p></div><div class="page-actions"><a class="action-button action-secondary" href="{{ pagination_url(1) }}&format=csv"><svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M5 21h14"/></svg>CSV</a><button class="action-button" onclick="print()"><svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9V3h12v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M6 14h12v7H6z"/></svg>Print</button></div></div>
+
+<form class="panel filter-bar fin-filters no-print" style="grid-template-columns:minmax(240px,1fr) auto">
+  <label class="fin-field fin-search"><span>Search</span><input name="q" value="{{ request.args.get('q','') }}" placeholder="Customer, phone or code"></label>
+  <div class="fin-actions"><button class="action-button">Search</button>{% if request.args.get('q') %}<a class="fin-clear" href="{{ url_for('outstanding_customers') }}">Clear</a>{% endif %}</div>
+</form>
+
+<section class="panel table-panel fin-table-panel report-table-panel">
+  <div class="fin-table-head no-print"><h2>Customers with Udhar</h2><span class="fin-count">{{ result.total }} {{ 'customer' if result.total == 1 else 'customers' }}</span></div>
+  <div class="fin-table-scroll">
+  <table><thead><tr><th>Customer</th><th>Phone</th><th class="number">Outstanding</th><th class="number">Credit Limit</th><th class="number">Available</th><th>Last Activity</th></tr></thead><tbody>
+  {% for row,outstanding,last in result.rows %}{% set limit=(row.attributes or {}).get('credit_limit',0)|float %}{% set avail=[0,limit-outstanding|float]|max %}
+  <tr>
+    <td><a class="party party-link" href="{{ url_for('customer_detail',row_id=row.id) }}"><span class="party-avatar no-print" aria-hidden="true">{{ (row.name|string|trim or '?')[:1]|upper }}</span><span class="party-name">{{ row.name }}</span></a></td>
+    <td class="fin-muted fin-mono">{{ (row.attributes or {}).get('mobile',(row.attributes or {}).get('contact','—')) }}</td>
+    <td class="number"><span class="amount-due is-due">{{ currency_symbol }} {{ money(outstanding) }}</span></td>
+    <td class="number fin-mono">{{ currency_symbol }} {{ money(limit) }}</td>
+    <td class="number">{% if limit %}<span class="avail {{ 'is-none' if avail <= 0 else '' }}">{{ currency_symbol+' '+money(avail) }}</span>{% else %}<span class="fin-muted">No limit</span>{% endif %}</td>
+    <td class="fin-muted">{{ display_datetime(last) if last else '—' }}</td>
+  </tr>
+  {% else %}
+  <tr><td colspan="6" class="empty fin-empty"><b>No outstanding customers.</b><span>No customer owes you money right now.</span></td></tr>
+  {% endfor %}
+  </tbody></table>
+  </div>
+  {% include '_pagination.html' %}
+</section><style>@media print{@page{size:A4 portrait;margin:12mm 10mm}}</style>{% endblock %}

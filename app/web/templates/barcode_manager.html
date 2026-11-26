@@ -1,0 +1,43 @@
+{% extends 'base.html' %}
+{% block title %}Barcodes · KAANIX{% endblock %}
+{% block content %}
+<div class="page-head fin-head"><div><p class="eyebrow">LABEL PRINTING</p><h1>Barcodes</h1><p>Build a multi-product thermal label batch using the printer's physical stock dimensions.</p></div></div>
+
+<section class="panel inventory-form inv-card">
+  <div class="inv-card-head">
+    <span class="inv-card-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5v14M7 5v14M11 5v14M14 5v14M18 5v14M21 5v14"/></svg></span>
+    <div><h2>1. Add products</h2><p>Search for a product and select it to add it to the label batch.</p></div>
+  </div>
+  <label class="lookup fin-field"><span>Search Product</span><input id="barcode_search" autocomplete="off" placeholder="Name, barcode, SKU or product code" data-kaanix-autocomplete data-lookup-url="{{ url_for('barcode_product_search') }}" data-hidden-id="barcode_product_id" data-results-id="barcode_results" data-status-id="barcode_status" data-prompt="Type at least two characters, then select a product."><input type="hidden" id="barcode_product_id"><small id="barcode_status">Type at least two characters, then select a product.</small><div id="barcode_results" class="lookup-results" hidden></div></label>
+</section>
+
+<form method="post" action="{{ url_for('barcode_labels') }}" class="panel inv-card" id="barcode_label_form"><input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+  <div class="inv-card-head">
+    <span class="inv-card-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6h11M9 12h11M9 18h11"/><path d="M4 6h.01M4 12h.01M4 18h.01"/></svg></span>
+    <div><h2>2. Selected Products</h2><p>Set how many labels to print for each product.</p></div>
+  </div>
+  <div class="table-panel inv-embedded-table"><div class="fin-table-scroll"><table class="fin-table inv-table barcode-table"><thead><tr><th>Product</th><th>Barcode</th><th>Selling Price</th><th>Labels quantity</th><th>Remove</th></tr></thead><tbody id="barcode_selected"><tr class="empty"><td colspan="5">No products selected.</td></tr></tbody></table></div></div>
+
+  <div class="inv-card-head inv-card-head-sub">
+    <span class="inv-card-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9V3h12v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M6 14h12v7H6z"/></svg></span>
+    <div><h2>3. Label Size / Printer Profile</h2><p>Match these to the label roll loaded in your printer.</p></div>
+  </div>
+  <div class="form-grid inv-grid">
+    <label class="fin-field"><span>Profile</span><select name="profile" id="profile"><option value="38x25-2">38 × 25.4 mm — 2 Across</option><option value="38x28-2">38 × 28 mm — 2 Across</option><option value="50x25-1">50 × 25 mm — 1 Across</option><option value="50x30-1">50 × 30 mm — 1 Across</option><option value="custom">Custom</option></select></label>
+    <label class="fin-field"><span>Profile name</span><input name="profile_name" value="{{ profile.get('profile_name','') }}" placeholder="Shop label roll"></label>
+    <label class="fin-field"><span>Width mm</span><input name="label_width" type="number" min="10" max="200" step=".1" value="{{ profile.get('label_width',38) }}" required></label>
+    <label class="fin-field"><span>Height mm</span><input name="label_height" type="number" min="10" max="200" step=".1" value="{{ profile.get('label_height',25.4) }}" required></label>
+    <label class="fin-field"><span>Labels Across</span><input name="labels_across" type="number" min="1" max="6" value="{{ profile.get('labels_across',2) }}" required></label>
+    <label class="fin-field"><span>Horizontal gap mm</span><input name="horizontal_gap" type="number" min="0" max="50" step=".1" value="{{ profile.get('horizontal_gap',2) }}" required></label>
+    <input name="vertical_gap" type="hidden" value="{{ profile.get('vertical_gap',0) }}"><input name="page_margin" type="hidden" value="{{ profile.get('page_margin',0) }}">
+  </div>
+  <div class="form-actions inv-card-actions"><button class="action-button" name="action" value="preview"><svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9V3h12v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M6 14h12v7H6z"/></svg>Preview / Print Labels</button><button class="action-button action-secondary" name="action" value="save_profile" formnovalidate>Save Profile as company default</button></div>
+</form>
+{% endblock %}
+{% block scripts %}<script>(()=>{
+const form=document.getElementById('barcode_label_form'),search=document.getElementById('barcode_search'),body=document.getElementById('barcode_selected'),hidden=document.getElementById('barcode_product_id'),status=document.getElementById('barcode_status');
+const presets={'38x25-2':[38,25.4,2,2],'38x28-2':[38,28,2,2],'50x25-1':[50,25,1,0],'50x30-1':[50,30,1,0]};const fields={width:form.elements.label_width,height:form.elements.label_height,across:form.elements.labels_across,gap:form.elements.horizontal_gap};
+form.elements.profile.value={{ profile.get('profile','38x25-2')|tojson }};if(![...form.elements.profile.options].some(o=>o.value===form.elements.profile.value))form.elements.profile.value='custom';
+form.elements.profile.addEventListener('change',()=>{const p=presets[form.elements.profile.value];if(!p)return;fields.width.value=p[0];fields.height.value=p[1];fields.across.value=p[2];fields.gap.value=p[3]});
+search.addEventListener('kaanix:selected',event=>{const p=event.detail;if(!p.barcode){status.textContent=p.name+' has no barcode.';return}const existing=body.querySelector(`[data-id="${p.id}"]`);if(existing){existing.querySelector('[name="label_quantity"]').focus();return}body.querySelector('.empty')?.remove();const row=document.createElement('tr');row.dataset.id=p.id;row.innerHTML=`<td></td><td></td><td></td><td><input type="number" name="label_quantity" value="1" min="1" max="100" required></td><td><button type="button" class="action-button action-secondary action-compact">Remove</button></td>`;row.children[0].append(document.createTextNode(p.name));const id=document.createElement('input');id.type='hidden';id.name='product_id';id.value=p.id;row.children[0].append(id);row.children[1].textContent=p.barcode;row.children[2].textContent={{ currency_symbol|tojson }}+' '+p.price;row.querySelector('button').addEventListener('click',()=>{row.remove();if(!body.querySelector('tr'))body.innerHTML='<tr class="empty"><td colspan="5">No products selected.</td></tr>'});body.append(row);search.value='';hidden.value='';status.textContent=p.name+' selected.'});
+})();</script>{% endblock %}

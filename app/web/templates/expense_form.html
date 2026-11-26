@@ -1,0 +1,97 @@
+{% extends 'base.html' %}
+
+{% block title %}New Expense · KAANIX{% endblock %}
+
+{% block content %}
+
+<div class="page-head fin-head">
+  <div>
+    <p class="eyebrow">SPENDING</p>
+    <h1>New Expense</h1>
+    <p>Posted expenses are preserved; correct a record by voiding it with a reason and recording a replacement.</p>
+  </div>
+  <div class="page-actions"><a class="action-button action-secondary" href="{{ url_for('expenses_page') }}">← Back to expenses</a></div>
+</div>
+
+{% if error %}
+<div class="flash error">{{ error }}</div>
+{% endif %}
+
+{% if not categories %}
+
+<section class="panel inv-card empty-card">
+  <div class="inv-card-head">
+    <span class="inv-card-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><circle cx="7.5" cy="7.5" r="1.5"/></svg></span>
+    <div><h2>No expense categories configured</h2><p>Create a category before recording an expense.</p></div>
+  </div>
+  <div class="inv-card-actions"><a class="action-button" href="{{ url_for('expense_categories') }}">Create Expense Category</a></div>
+</section>
+
+{% else %}
+
+<form method="post" class="panel inventory-form inv-card">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+  <input type="hidden" name="corrects" value="{{ values.get('corrects','') }}">
+
+  <div class="inv-card-head">
+    <span class="inv-card-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="6" width="19" height="13" rx="2"/><path d="M2.5 10h19"/><path d="M16 15h2.5"/></svg></span>
+    <div><h2>Expense details</h2><p>Fields marked <em class="req">*</em> are required.</p></div>
+  </div>
+
+  <div class="form-grid inv-grid expense-grid">
+    <label class="fin-field">
+      <span>Expense category <em class="req">*</em></span>
+      <select name="category_id" required>
+        <option value="">Select a category</option>
+        {% for c in categories %}
+        <option value="{{ c.id }}" {{ 'selected' if values.get('category_id') == c.id|string }}>{{ c.name }}</option>
+        {% endfor %}
+      </select>
+    </label>
+
+    <label class="fin-field">
+      <span>Branch <em class="req">*</em></span>
+      <select name="branch_id" required>
+        <option value="">Select a permitted branch</option>
+        {% for b in branches %}
+        <option value="{{ b.id }}" {{ 'selected' if values.get('branch_id') == b.id|string }}>{{ b.name }}</option>
+        {% endfor %}
+      </select>
+    </label>
+
+    <label class="fin-field">
+      <span>Date <em class="req">*</em></span>
+      <input type="date" name="date" value="{{ values.get('date','') }}" required>
+    </label>
+
+    <label class="fin-field">
+      <span>Amount <em class="req">*</em></span>
+      <span class="pos-money"><i>{{ currency_symbol }}</i><input type="number" name="amount" min="0.01" step="0.01" value="{{ values.get('amount','') }}" required placeholder="0.00"></span>
+    </label>
+
+    <label class="fin-field">
+      <span>Payment method <em class="req">*</em></span>
+      <select name="payment_method" required>
+        {% for method in payment_methods %}
+        <option value="{{ method }}" {{ 'selected' if values.get('payment_method','CASH') == method }}>{{ method|title }}</option>
+        {% endfor %}
+      </select>
+    </label>
+
+    <label class="fin-field">
+      <span>Reference / voucher number <em class="optional">Optional</em></span>
+      <input name="reference" maxlength="100" value="{{ values.get('reference','') }}" placeholder="Generated if blank">
+    </label>
+
+    <label class="fin-field inv-span-full">
+      <span>Description <em class="req">*</em></span>
+      <textarea name="description" required maxlength="1000" placeholder="What was this expense for?">{{ values.get('description','') }}</textarea>
+    </label>
+  </div>
+
+  <div class="inv-card-actions"><a class="action-button action-secondary" href="{{ url_for('expenses_page') }}">Cancel</a><button class="primary"><svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg>Record Expense</button></div>
+</form>
+
+{% endif %}
+
+{% endblock %}

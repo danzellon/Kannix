@@ -1,0 +1,112 @@
+{% extends 'base.html' %}{% block title %}{{ title }} · KAANIX{% endblock %}{% block body_class %}report-page report-{{ kind }}{% endblock %}{% block content %}{% with report_title=title,report_period=period.label ~ ' · ' ~ period.timezone %}{% include '_report_header.html' %}{% endwith %}<div class="page-head no-print"><div><p class="eyebrow">KAANIX CLOUD REPORT</p><h1>{{ title }}</h1><p>{{ period.label }} · {{ period.timezone }}{% if selected_branch %} · Selected branch{% else %} · All permitted branches{% endif %}</p></div><div class="page-actions"><a class="action-button action-secondary" href="{{ pagination_url(1) }}&format=csv">CSV</a><button class="action-button" onclick="window.print()">Print</button></div></div>
+<form class="panel analytics-filters no-print" method="get"><input name="q" value="{{ request.args.get('q','') }}" placeholder="Search report"><select name="period">{% for key,label in [('today','Today'),('yesterday','Yesterday'),('last7','Last 7 Days'),('week','This Week'),('month','This Month'),('last_month','Last Month'),('year','This Year'),('custom','Custom Range')] %}<option value="{{ key }}" {{ 'selected' if period.key==key }}>{{ label }}</option>{% endfor %}</select><input type="date" name="from" value="{{ request.args.get('from','') }}"><input type="date" name="to" value="{{ request.args.get('to','') }}"><select name="branch_id"><option value="">All Permitted Branches</option>{% for b in branches %}<option value="{{ b.id }}" {{ 'selected' if selected_branch==b.id }}>{{ b.name }}</option>{% endfor %}</select>{% if kind=='sales' %}<select name="payment"><option value="">All Payments</option>{% for x in ('CASH','ONLINE','CHEQUE','CREDIT') %}<option value="{{ x }}" {{ 'selected' if request.args.get('payment')==x }}>{{ x }}</option>{% endfor %}</select>{% endif %}{% if kind=='items' %}<select name="rank"><option value="quantity" {{ 'selected' if request.args.get('rank','quantity')=='quantity' }}>Rank by Quantity</option><option value="revenue" {{ 'selected' if request.args.get('rank')=='revenue' }}>Rank by Revenue</option><option value="profit" {{ 'selected' if request.args.get('rank')=='profit' }}>Rank by Profit</option></select>{% endif %}{% if kind=='supplier-sales' %}<input type="hidden" name="supplier" value="{{ selected_supplier }}">{% for cat in selected_categories %}<input type="hidden" name="category" value="{{ cat }}">{% endfor %}{% endif %}{% if kind=='stock' %}<select name="status"><option value="current" {{ 'selected' if request.args.get('status','current')=='current' }}>Current Stock</option><option value="low" {{ 'selected' if request.args.get('status')=='low' }}>Low Stock</option><option value="out" {{ 'selected' if request.args.get('status')=='out' }}>Out of Stock</option></select>{% endif %}<button class="action-button">Apply</button></form>
+{% if summary %}<section class="metrics report-summary">{% for label,value in summary.items() %}<article><span>{{ label }}</span><strong>{% if '%' in label %}{{ value }}{% elif label in ('Transactions','Quantity Sold') %}{{ value }}{% else %}{{ currency_symbol }} {{ money(value) }}{% endif %}</strong></article>{% endfor %}</section>{% endif %}{% if note %}<div class="analytics-warning">{{ note }}</div>{% endif %}
+{% if kind=='supplier-sales' %}
+<form class="panel analytics-filters no-print supplier-filter" method="get">
+<input type="hidden" name="period" value="{{ period.key }}">
+<input type="hidden" name="from" value="{{ request.args.get('from','') }}">
+<input type="hidden" name="to" value="{{ request.args.get('to','') }}">
+<input type="hidden" name="branch_id" value="{{ request.args.get('branch_id','') }}">
+<input type="hidden" name="q" value="{{ request.args.get('q','') }}">
+<label>Supplier
+<select name="supplier">
+<option value="">All Suppliers</option>
+{% for key,name in supplier_options %}
+<option value="{{ key }}" {{ 'selected' if selected_supplier==key }}>{{ name }}</option>
+{% endfor %}
+</select>
+</label>
+{% if selected_supplier %}
+<div class="category-filter">
+<span class="category-filter-label">Categories</span>
+<details class="category-dropdown">
+<summary>
+{% if not selected_categories %}All Categories
+{% elif selected_categories|length == 1 %}{{ selected_categories[0] }}
+{% else %}{{ selected_categories|length }} Categories selected
+{% endif %}
+</summary>
+<div class="category-dropdown-menu">
+<label class="category-option">
+<input type="checkbox" data-category-all {{ 'checked' if not selected_categories }}>
+<span>All Categories</span>
+</label>
+{% for cat in category_options %}
+<label class="category-option">
+<input type="checkbox" name="category" value="{{ cat }}" {{ 'checked' if cat in selected_categories }}>
+<span>{{ cat }}</span>
+</label>
+{% endfor %}
+</div>
+</details>
+</div>
+{% endif %}
+<button class="action-button">Apply Filters</button>
+{% if selected_supplier %}
+<a class="action-button action-secondary" href="{{ url_for('sales_by_supplier_report',period=period.key,from=request.args.get('from',''),to=request.args.get('to',''),branch_id=request.args.get('branch_id',''),q=request.args.get('q','')) }}">All Suppliers</a>
+{% endif %}
+</form>
+{% endif %}
+{% if columns %}<section class="panel table-panel"><table><thead><tr>{% for col in columns %}<th>{{ col }}</th>{% endfor %}</tr></thead><tbody>{% for row in result.rows %}<tr>{% for value in row[:columns|length] %}<td>{% if loop.index==2 and kind=='sales' %}<a href="{{ url_for('sale_detail',row_id=row[-2]) }}">{{ value }}</a>{% elif kind=='customers' and loop.index in (4,5) %}{{ currency_symbol }} {{ money(value) }}{% elif kind=='supplier-sales' and columns[loop.index0] in ('Gross Sales','Discount','Returns','Net Sales','COGS','Gross Profit') %}{{ currency_symbol }} {{ money(value) }}{% else %}{{ value }}{% endif %}</td>{% endfor %}</tr>{% else %}<tr><td class="empty" colspan="{{ columns|length }}">No matching records.</td></tr>{% endfor %}</tbody></table>{% if result.total>result.per_page %}{% include '_pagination.html' %}{% endif %}</section>{% endif %}
+
+<div class="analytics-kaanix-footer">Powered by KAANIX</div>
+<style>
+.analytics-kaanix-footer { display:none; }
+
+@media print {
+  .analytics-kaanix-footer {
+    display:block !important;
+    position:static !important;
+    visibility:visible !important;
+    clear:both !important;
+    width:100% !important;
+    margin:12mm 0 0 !important;
+    padding:4mm 0 !important;
+    text-align:center !important;
+    font-size:9pt !important;
+    color:#000 !important;
+    background:#fff !important;
+    break-inside:avoid !important;
+    page-break-inside:avoid !important;
+  }
+}
+</style>
+<style>
+.supplier-filter{align-items:flex-end}
+.supplier-filter > label{display:grid;gap:6px;margin:0}
+.supplier-filter > .action-button{align-self:flex-end}
+.category-filter{position:relative;min-width:190px}
+.category-filter-label{display:block;margin-bottom:6px;font-weight:700}
+.category-dropdown{position:relative}
+.category-dropdown summary{list-style:none;cursor:pointer;min-height:46px;padding:11px 38px 11px 12px;border:1px solid var(--line);border-radius:9px;background:var(--surface);font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.category-dropdown summary::-webkit-details-marker{display:none}
+.category-dropdown summary:after{content:"▾";position:absolute;right:13px;top:12px;color:var(--muted)}
+.category-dropdown[open] summary:after{content:"▴"}
+.category-dropdown-menu{position:absolute;z-index:50;top:calc(100% + 5px);left:0;width:max-content;min-width:100%;max-width:320px;max-height:260px;overflow:auto;padding:8px;background:var(--surface);border:1px solid var(--line);border-radius:10px;box-shadow:var(--shadow)}
+.category-dropdown-menu .category-option{display:flex;grid-template-columns:none;align-items:center;gap:9px;margin:0;padding:8px 7px;border-radius:7px;font-weight:500;white-space:nowrap}
+.category-dropdown-menu .category-option:hover{background:var(--surface-2)}
+.category-dropdown-menu input[type="checkbox"]{width:17px;height:17px;margin:0;flex:0 0 auto}
+@media(max-width:760px){.category-filter{min-width:0}.category-dropdown-menu{width:100%;max-width:none}}
+</style>
+<style>@media print{@page{size:A4 {{ 'landscape' if kind in ('sales','items','purchases','stock','supplier-sales') else 'portrait' }};margin:12mm 10mm}}</style>{% endblock %}
+<script>
+document.querySelectorAll('.category-dropdown').forEach(function(dropdown){
+  const all = dropdown.querySelector('[data-category-all]');
+  const categories = [...dropdown.querySelectorAll('input[name="category"]')];
+
+  if (!all) return;
+
+  all.addEventListener('change', function(){
+    if (all.checked) {
+      categories.forEach(function(box){ box.checked = false; });
+    }
+  });
+
+  categories.forEach(function(box){
+    box.addEventListener('change', function(){
+      if (box.checked) all.checked = false;
+      if (!categories.some(function(x){ return x.checked; })) all.checked = true;
+    });
+  });
+});
+</script>

@@ -1,0 +1,41 @@
+{% extends 'base.html' %}{% block title %}Warehouses · KAANIX{% endblock %}{% block content %}
+<div class="page-head fin-head"><div><p class="eyebrow">INVENTORY LOCATIONS</p><h1>Warehouses</h1><p>Physical stock locations are branch-scoped. Historical movements are never deleted.</p></div>{% if can_manage %}<div class="page-actions"><a class="action-button" href="#new-warehouse"><svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>New Warehouse</a></div>{% endif %}</div>
+
+{% if can_manage %}
+<form id="new-warehouse" class="panel inventory-form inv-card" method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+  <div class="inv-card-head">
+    <span class="inv-card-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21V8l9-5 9 5v13"/><path d="M7 21v-8h10v8"/><path d="M7 17h10"/></svg></span>
+    <div><h2>New Warehouse</h2><p>Add a stock location to one of your branches.</p></div>
+  </div>
+  <div class="form-grid inv-grid">
+    <label class="fin-field"><span>Branch</span><select name="branch_id" required>{% for b in branches %}<option value="{{ b.id }}">{{ b.name }}</option>{% endfor %}</select></label>
+    <label class="fin-field"><span>Name</span><input name="name" maxlength="160" required placeholder="e.g. Main Store Room"></label>
+    <label class="fin-field"><span>Code</span><input name="code" maxlength="50" required placeholder="e.g. WH-01"></label>
+    <label class="fin-field"><span>Type</span><select name="warehouse_type">{% for t in types %}<option>{{ t }}</option>{% endfor %}</select></label>
+    <label class="fin-field inv-span-2"><span>Address</span><input name="address" maxlength="1000" placeholder="Optional"></label>
+    <label class="fin-field inv-span-2"><span>Notes</span><textarea name="notes" maxlength="2000" placeholder="Optional"></textarea></label>
+    <label class="check inv-check inv-span-full"><input type="checkbox" name="is_default" value="1"> Default warehouse for this branch</label>
+  </div>
+  <div class="inv-card-actions"><button class="primary">Create Warehouse</button></div>
+</form>
+{% endif %}
+
+<section class="panel table-panel fin-table-panel">
+  <div class="fin-table-head"><h2>Locations</h2><span class="fin-count">{{ warehouses|length }} {{ 'warehouse' if warehouses|length == 1 else 'warehouses' }}</span></div>
+  <div class="fin-table-scroll">
+  <table class="fin-table inv-table"><thead><tr><th>Warehouse</th><th>Branch</th><th>Code</th><th>Type</th><th>Status</th>{% if can_manage %}<th>Actions</th>{% endif %}</tr></thead><tbody>
+  {% for w in warehouses %}
+  <tr>
+    <td><span class="party"><span class="party-avatar" aria-hidden="true"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21V8l9-5 9 5v13"/><path d="M7 21v-8h10v8"/></svg></span><span class="party-name">{{ w.name }}</span>{% if w.is_default %}<span class="default-badge">Default</span>{% endif %}</span></td>
+    <td>{{ (branches|selectattr('id','equalto',w.branch_id)|first).name }}</td>
+    <td><span class="ref-chip">{{ w.code }}</span></td>
+    <td><span class="cat-chip">{{ w.warehouse_type }}</span></td>
+    <td><span class="status-pill {{ 'is-active' if w.is_active else 'is-archived' }}">{{ 'Active' if w.is_active else 'Archived' }}</span></td>
+    {% if can_manage %}<td>{% if w.is_active %}<form method="post" action="{{ url_for('warehouse_archive',row_id=w.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button class="row-action row-action-danger">Archive</button></form>{% endif %}</td>{% endif %}
+  </tr>
+  {% else %}
+  <tr><td colspan="6" class="empty fin-empty"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21V8l9-5 9 5v13"/><path d="M7 21v-8h10v8"/></svg><b>No warehouses available.</b></td></tr>
+  {% endfor %}
+  </tbody></table>
+  </div>
+</section>{% endblock %}

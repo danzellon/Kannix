@@ -1,0 +1,41 @@
+{% extends 'base.html' %}{% block title %}Sign in · KAANIX{% endblock %}{% block content %}
+<section class="login-card login-card-main"><img class="login-app-logo" src="{{ url_for('static',filename='kaanix-pos-logo.png',v='20260821') }}" alt="KAANIX POS"><p class="eyebrow">KAANIX POS</p><h1>Business, in view.</h1><p class="muted">Sign in to your secure cloud dashboard.</p>
+<form method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><label>Email or username<input name="identity" autocomplete="username" required autofocus></label><label>Password<input type="password" name="password" autocomplete="current-password" required></label><div class="login-row"><a class="forgot-link" href="#forgot-password">Forgot password?</a></div><button class="primary">Sign in</button></form></section>
+
+<!-- Forgot password (UI only: not connected to the server yet) -->
+<section class="login-card login-card-forgot" id="forgot-password" aria-labelledby="forgot-title">
+  <span class="forgot-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/><circle cx="12" cy="15.5" r="1.3"/></svg></span>
+  <p class="eyebrow">ACCOUNT RECOVERY</p>
+  <h1 id="forgot-title">Forgot your password?</h1>
+  <p class="muted">Enter the email address linked to your account and we'll help you reset your password.</p>
+  <form id="forgot-form" class="forgot-form" novalidate>
+    <label>Email address<input type="email" name="forgot_email" id="forgot_email" autocomplete="email" placeholder="you@company.com" required></label>
+    <p class="forgot-error" id="forgot-error" hidden>Please enter a valid email address.</p>
+    <button class="primary" type="submit">Send reset link</button>
+  </form>
+  <div class="forgot-notice" id="forgot-notice" role="status" hidden>
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>
+    <div><b>Password reset by email isn't available yet.</b><span>Please contact your company administrator to reset your password.</span></div>
+  </div>
+  <a class="back-link" href="#">← Back to sign in</a>
+</section>
+{% endblock %}
+{% block scripts %}<script>
+(function(){
+  var form=document.getElementById('forgot-form'),email=document.getElementById('forgot_email'),
+      error=document.getElementById('forgot-error'),notice=document.getElementById('forgot-notice');
+  if(!form)return;
+  form.addEventListener('submit',function(event){
+    event.preventDefault();                       // UI only: nothing is sent to the server
+    var valid=email.value.trim()!==''&&email.checkValidity();
+    error.hidden=valid;notice.hidden=!valid;
+    email.setAttribute('aria-invalid',String(!valid));
+    if(!valid)email.focus();
+  });
+  function onHash(){
+    if(location.hash==='#forgot-password'){setTimeout(function(){email.focus()},50)}
+    else{notice.hidden=true;error.hidden=true}
+  }
+  addEventListener('hashchange',onHash);onHash();
+})();
+</script>{% endblock %}

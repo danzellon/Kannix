@@ -1,0 +1,156 @@
+{% extends 'base.html' %}
+
+{% block title %}New Expense · KAANIX{% endblock %}
+
+{% block content %}
+
+<div class="page-head">
+    <div>
+        <h1>New Expense</h1>
+        <p>Posted expenses are preserved; correct a record by voiding it with a reason and recording a replacement.</p>
+    </div>
+
+    <a href="{{ url_for('expenses_page') }}">Back to expenses</a>
+</div>
+
+{% if error %}
+<div class="flash error">{{ error }}</div>
+{% endif %}
+
+{% if not categories %}
+
+<section class="panel">
+
+    <h2>No expense categories configured</h2>
+
+    <p>Create a category before recording an expense.</p>
+
+    <a class="action-button" href="{{ url_for('expense_categories') }}">Create Expense Category</a>
+
+</section>
+
+{% else %}
+
+<form method="post" class="panel inventory-form">
+
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+
+    <input
+        type="hidden"
+        name="corrects"
+        value="{{ values.get('corrects','') }}"
+    >
+
+    <div class="form-grid">
+
+        <label>
+            Expense category
+            <span class="required">Required</span>
+
+            <select name="category_id" required>
+                <option value="">Select a category</option>
+
+                {% for c in categories %}
+                <option
+                    value="{{ c.id }}"
+                    {{ 'selected' if values.get('category_id') == c.id|string }}
+                >
+                    {{ c.name }}
+                </option>
+                {% endfor %}
+            </select>
+        </label>
+
+        <label>
+            Branch
+            <span class="required">Required</span>
+
+            <select name="branch_id" required>
+                <option value="">Select a permitted branch</option>
+
+                {% for b in branches %}
+                <option
+                    value="{{ b.id }}"
+                    {{ 'selected' if values.get('branch_id') == b.id|string }}
+                >
+                    {{ b.name }}
+                </option>
+                {% endfor %}
+            </select>
+        </label>
+
+        <label>
+            Date
+            <span class="required">Required</span>
+
+            <input
+                type="date"
+                name="date"
+                value="{{ values.get('date','') }}"
+                required
+            >
+        </label>
+
+        <label>
+            Amount
+            <span class="required">Required</span>
+
+            <input
+                type="number"
+                name="amount"
+                min="0.01"
+                step="0.01"
+                value="{{ values.get('amount','') }}"
+                required
+            >
+        </label>
+
+        <label>
+            Payment method
+            <span class="required">Required</span>
+
+            <select name="payment_method" required>
+                {% for method in payment_methods %}
+                <option
+                    value="{{ method }}"
+                    {{ 'selected' if values.get('payment_method','CASH') == method }}
+                >
+                    {{ method|title }}
+                </option>
+                {% endfor %}
+            </select>
+        </label>
+
+        <label>
+            Reference / voucher number
+            <span class="optional">Optional</span>
+
+            <input
+                name="reference"
+                maxlength="100"
+                value="{{ values.get('reference','') }}"
+                placeholder="Generated if blank"
+            >
+        </label>
+
+    </div>
+
+    <label>
+        Description
+        <span class="required">Required</span>
+
+        <textarea
+            name="description"
+            required
+            maxlength="1000"
+            placeholder="What was this expense for?"
+        >{{ values.get('description','') }}</textarea>
+    </label>
+
+    <button class="primary">Record Expense</button>
+
+</form>
+
+{% endif %}
+
+{% endblock %}

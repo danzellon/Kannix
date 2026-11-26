@@ -1,0 +1,56 @@
+{% extends 'base.html' %}{% block title %}Expenses · KAANIX{% endblock %}{% block content %}
+{% set filtered = request.args.get('q') or request.args.get('branch_id') %}
+<div class="page-head fin-head"><div><p class="eyebrow">SPENDING</p><h1>Expenses</h1><p>Operational and imported expense history for your permitted branches.</p></div><div class="page-actions">{% if can_create %}<a class="action-button action-secondary" href="{{ url_for('expense_categories') }}">Manage categories</a><a class="action-button" href="{{ url_for('expense_create') }}"><svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>New Expense</a>{% endif %}</div></div>
+
+<form class="panel filter-bar fin-filters inv-filters-2">
+  <label class="fin-field fin-search"><span>Search</span><input name="q" value="{{ request.args.get('q','') }}" placeholder="Reference, category or description"></label>
+  <label class="fin-field"><span>Branch</span><select name="branch_id"><option value="">All permitted branches</option>{% for b in branches %}<option value="{{ b.id }}" {{ 'selected' if request.args.get('branch_id')==b.id|string }}>{{ b.name }}</option>{% endfor %}</select></label>
+  <div class="fin-actions"><button>Search</button>{% if filtered %}<a class="fin-clear" href="{{ request.path }}">Clear</a>{% endif %}</div>
+</form>
+
+<section class="panel table-panel fin-table-panel">
+  <div class="fin-table-head"><h2>Expense register</h2><span class="fin-count">{{ result.total }} {{ 'expense' if result.total == 1 else 'expenses' }}{% if filtered %} · filtered{% endif %}</span></div>
+  <div class="fin-table-scroll">
+  <table class="fin-table"><thead><tr><th>Reference</th><th>Date</th><th>Category</th><th>Description</th><th>Payment</th><th>Created by</th><th>Status</th><th class="number">Amount</th></tr></thead><tbody>
+  {% for row in result.rows %}{% set p=row.projection or {} %}{% set method=p.get('payment_method','') %}
+  <tr>
+    <td><a class="doc-link" href="{{ url_for('expense_detail',row_id=row.id) }}">{{ row.document_number }}</a></td>
+    <td class="fin-muted">{{ display_date(p.get('expense_date',row.updated_at_utc)) }}</td>
+    <td><span class="cat-chip">{{ p.get('category','—') }}</span></td>
+    <td class="inv-notes">{{ p.get('description','—') }}</td>
+    <td>{% if method %}<span class="pay-pill pay-{{ method|string|lower|replace(' ','-')|replace('_','-') }}">{{ method }}</span>{% else %}<span class="fin-muted">—</span>{% endif %}</td>
+    <td class="fin-muted">{{ p.get('created_by_cloud_user','Imported') }}</td>
+    <td><span class="doc-status st-{{ row.status|lower|replace('_','-') }}">{{ row.status }}</span></td>
+    <td class="number fin-total">{{ money(row.amount) }}</td>
+  </tr>
+  {% else %}
+  <tr><td colspan="8" class="empty fin-empty"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="6" width="19" height="13" rx="2"/><path d="M2.5 10h19"/><path d="M16 15h2.5"/></svg><b>No expenses found.</b>{% if filtered %}<span>Try changing or clearing the filters.</span>{% endif %}</td></tr>
+  {% endfor %}
+  </tbody></table>
+  </div>
+  {% include '_pagination.html' %}
+</section>
+
+<section class="panel table-panel fin-table-panel">
+  <div class="inv-section-head"><span class="inv-card-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="17" r="3"/><circle cx="18" cy="17" r="3"/><path d="M6 17l4-8h5l3 8"/><path d="M10 9 8.5 5H6"/></svg></span><div><p class="eyebrow">RIDER OBLIGATIONS</p><h2>Unpaid Delivery / Rider Payments</h2></div>{% if delivery_result is defined %}<span class="fin-count">{{ delivery_result.total }} unpaid</span>{% endif %}</div>
+  <div class="fin-table-scroll">
+  <table class="fin-table"><thead><tr><th>Sale</th><th>Sale Date</th><th>Customer</th><th>Mobile</th><th class="number">Delivery Amount</th><th>Age</th><th>Status</th><th>Action</th></tr></thead><tbody>
+  {% for item in unpaid_deliveries %}
+  <tr>
+    <td><a class="doc-link" href="{{ url_for('sale_detail',row_id=item.sale.id) }}">{{ item.sale.document_number }}</a></td>
+    <td class="fin-muted">{{ display_datetime(item.sale.updated_at_utc) }}</td>
+    <td><span class="party"><span class="party-avatar" aria-hidden="true">{{ (item.customer_name|string|trim or '?')[:1]|upper }}</span><span class="party-name">{{ item.customer_name }}</span></span></td>
+    <td class="fin-muted fin-mono">{{ item.mobile or '—' }}</td>
+    <td class="number"><span class="amount-due is-due">{{ currency_symbol }} {{ money(item.obligation.outstanding_amount) }}</span></td>
+    <td class="fin-muted">{{ item.age }}</td>
+    <td><span class="doc-status st-{{ item.obligation.payment_status|string|lower|replace('_','-') }}">{{ item.obligation.payment_status }}</span></td>
+    <td><form method="post" action="{{ url_for('sale_delivery_pay_rider',row_id=item.sale.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="return_to" value="expenses"><button class="action-button action-compact">Pay Rider</button></form></td>
+  </tr>
+  {% else %}
+  <tr><td colspan="8" class="empty fin-empty"><b>No unpaid delivery payments.</b><span>All riders are paid up.</span></td></tr>
+  {% endfor %}
+  </tbody></table>
+  </div>
+  {% if delivery_result.pages > 1 %}<nav class="pagination pagination-standard" aria-label="Rider obligations pages"><span>{{ delivery_result.first }}–{{ delivery_result.last }} of {{ delivery_result.total }}</span><div class="page-links">{% if delivery_result.page > 1 %}<a href="{{ pagination_url(delivery_result.page-1,None,'delivery_page') }}">Previous</a>{% endif %}<span>Page {{ delivery_result.page }} of {{ delivery_result.pages }}</span>{% if delivery_result.page < delivery_result.pages %}<a href="{{ pagination_url(delivery_result.page+1,None,'delivery_page') }}">Next</a>{% endif %}</div></nav>{% endif %}
+</section>
+{% endblock %}

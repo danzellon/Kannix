@@ -1,0 +1,90 @@
+{% extends 'base.html' %}{% block title %}{{ 'Edit' if purchase else 'New' }} Purchase · KAANIX{% endblock %}{% block content %}<div class="page-head"><div><p class="eyebrow">PURCHASE BILL</p><h1>{{ 'Edit' if purchase else 'Record' }} Purchase</h1></div></div><form method="post" class="panel inventory-form online-required" id="purchase-form"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><div class="form-grid"><div class="lookup"><label>Vendor<input class="lookup-input" data-url="{{ url_for('purchase_vendor_search') }}" data-target="vendor_global_id" value="{{ selected_vendor.name if selected_vendor else '' }}" required><input type="hidden" name="vendor_global_id" value="{{ purchase.vendor_global_id if purchase else '' }}"><span class="lookup-results"></span></label></div><label>Branch<select name="branch_id">{% for b in branches %}<option value="{{ b.id }}" {{ 'selected' if purchase and purchase.branch_id==b.id }}>{{ b.name }}</option>{% endfor %}</select></label><label>Receive Into Warehouse<select name="warehouse_id" required>{% for w in warehouses %}<option value="{{ w.id }}" {{ 'selected' if purchase and purchase.warehouse_id==w.id }}>{{ w.name }}</option>{% endfor %}</select></label><label>Supplier Reference<input name="supplier_reference" value="{{ purchase.supplier_reference if purchase else '' }}"></label><label>Immediate Amount Paid<input name="amount_paid" type="number" min="0" step=".01" value="{{ purchase.amount_paid if purchase else 0 }}"></label><label>Payment Method<select name="payment_method">{% for method in payment_methods %}<option value="{{ method.code }}">{{ method.name }}</option>{% endfor %}</select></label><label>Notes<textarea name="notes">{{ purchase.notes if purchase else '' }}</textarea></label></div><h2>Items</h2><div class="purchase-line-head">
+<span>Product</span>
+<span>Qty</span>
+<span>FOC</span>
+<span>Cost</span>
+<span>Sale Price</span>
+<span>Margin</span>
+<span>Disc %</span>
+<span>Total</span>
+<span></span>
+</div>
+<div id="purchase-lines">{% for line in lines or [none] %}<div class="purchase-line"><label class="lookup">Product<input class="lookup-input" data-url="{{ url_for('purchase_product_search') }}" data-target="product_global_id" value="{{ line.product_name if line else '' }}" required><input type="hidden" name="product_global_id" value="{{ line.product_global_id if line else '' }}"><span class="lookup-results"></span></label><input name="quantity" type="number" min="0" step="1" placeholder="Qty" value="{{ quantity(line.quantity) if line else '' }}" required><input name="foc_quantity" type="number" min="0" step="1" placeholder="FOC" value="{{ quantity(line.foc_quantity) if line else 0 }}" required><input name="purchase_rate" type="number" min="0" step=".01" placeholder="Cost" value="{{ line.purchase_rate if line else '' }}" required><input name="sale_price" type="number" min="0" step=".01" placeholder="Sale Price" value="{{ line.sale_price if line else '' }}" required><output class="line-margin">—</output><input name="discount_percent" type="number" min="0" max="100" step=".01" placeholder="Disc %" value="0" required><output class="line-total">—</output><button type="button" class="remove-line">×</button></div>{% endfor %}</div><p class="muted">Margin is derived from Cost and Sale Price only. Disc % is applied to Qty × Cost. FOC is not included in the discount calculation.</p><div class="purchase-bill-totals"><div><span>Total Discount</span><strong id="purchase-total-discount">0.00</strong></div><div><span>Grand Total</span><strong id="purchase-grand-total">0.00</strong></div></div><div class="form-actions"><button type="button" id="add-purchase-line" class="action-button action-secondary">+ Add Line</button><button class="action-button">Save Purchase</button></div></form><section class="panel table-panel" id="purchase-history" hidden><h2>Purchase History</h2><table><thead><tr><th>Date</th><th>Supplier Name</th><th>Qty</th><th>FOC</th><th>Cost</th><th>Sale Price</th><th>Disc.</th><th>Margin</th></tr></thead><tbody></tbody></table></section>{% endblock %}{% block scripts %}<script>(function(){function calcBillTotals(){var discount=0,total=0;document.querySelectorAll('#purchase-lines .purchase-line').forEach(function(l){var q=+l.querySelector('[name=quantity]').value||0,c=+l.querySelector('[name=purchase_rate]').value||0,dp=+l.querySelector('[name=discount_percent]').value||0,gross=q*c,d=gross*dp/100;discount+=d;total+=(gross-d)});var td=document.getElementById('purchase-total-discount'),gt=document.getElementById('purchase-grand-total');if(td)td.textContent=discount.toFixed(2);if(gt)gt.textContent=total.toFixed(2)}function calc(l){var q=+l.querySelector('[name=quantity]').value||0,c=+l.querySelector('[name=purchase_rate]').value||0,s=+l.querySelector('[name=sale_price]').value||0,dp=+l.querySelector('[name=discount_percent]').value||0,gross=q*c,d=gross*dp/100;l.querySelector('.line-margin').textContent=s?((s-c)*100/s).toFixed(2)+'%':'—';l.querySelector('.line-total').textContent=(gross-d).toFixed(2);calcBillTotals()}function loadPurchaseHistory(productId){
+var panel=document.getElementById('purchase-history');
+if(!panel)return;
+var body=panel.querySelector('tbody');
+if(!productId){
+body.innerHTML='';
+panel.hidden=true;
+return;
+}
+fetch('{{ url_for("purchase_product_history") }}?product_global_id='+encodeURIComponent(productId))
+.then(r=>r.json())
+.then(data=>{
+body.innerHTML='';
+(data.items||[]).forEach(function(x){
+var tr=document.createElement('tr');
+[x.date,x.supplier_name,x.quantity,x.foc_quantity,x.cost,x.sale_price,x.discount_amount,x.margin].forEach(function(v){
+var td=document.createElement('td');
+td.textContent=v==null?'':v;
+tr.appendChild(td);
+});
+body.appendChild(tr);
+});
+panel.hidden=!(data.items||[]).length;
+})
+.catch(function(){
+body.innerHTML='';
+panel.hidden=true;
+});
+}
+function choose(i,x){
+i.value=x.name;
+i.parentElement.querySelector('[name="'+i.dataset.target+'"]').value=x.id;
+i.parentElement.querySelector('.lookup-results').innerHTML='';
+var l=i.closest('.purchase-line');
+if(l){
+l.querySelector('[name=purchase_rate]').value=x.purchase_rate||0;
+l.querySelector('[name=sale_price]').value=x.sale_price||0;
+calc(l);
+loadPurchaseHistory(x.id);
+}
+}function wire(s){s.querySelectorAll('.lookup-input').forEach(function(i){if(i.dataset.wired)return;i.dataset.wired=1;var b=i.parentElement.querySelector('.lookup-results'),h=i.parentElement.querySelector('[name="'+i.dataset.target+'"]');i.oninput=function(){h.value='';if(i.value.length<2)return;fetch(i.dataset.url+'?q='+encodeURIComponent(i.value)).then(r=>r.json()).then(x=>{b.innerHTML='';x.items.forEach(x=>{var z=document.createElement('button');z.type='button';z.textContent=x.name;z.onclick=()=>choose(i,x);b.appendChild(z)})})}});s.querySelectorAll('.purchase-line').forEach(l=>{
+l.querySelectorAll('input:not(.lookup-input)').forEach(i=>i.oninput=()=>calc(l));
+var remove=l.querySelector('.remove-line');
+if(remove){
+remove.onclick=function(){
+var lines=document.querySelectorAll('#purchase-lines .purchase-line');
+if(lines.length>1){
+l.remove();
+}else{
+l.querySelectorAll('input').forEach(i=>{
+if(i.name==='foc_quantity'||i.name==='discount_percent')i.value='0';
+else i.value='';
+});
+l.querySelectorAll('.lookup-results').forEach(x=>x.innerHTML='');
+calc(l);
+}
+};
+}
+calc(l)
+})}wire(document);calcBillTotals();document.getElementById('purchase-lines').addEventListener('click',function(e){
+var btn=e.target.closest('.remove-line');
+if(!btn)return;
+e.preventDefault();
+var line=btn.closest('.purchase-line');
+if(!line)return;
+var lines=document.querySelectorAll('#purchase-lines .purchase-line');
+if(lines.length>1){
+line.remove();
+calcBillTotals();
+}else{
+line.querySelectorAll('input').forEach(function(i){
+if(i.name==='foc_quantity'||i.name==='discount_percent')i.value='0';
+else i.value='';
+});
+line.querySelectorAll('.lookup-results').forEach(function(x){x.innerHTML='';});
+calc(line);
+}
+});
+document.getElementById('add-purchase-line').onclick=function(){var l=document.querySelector('.purchase-line').cloneNode(true);l.querySelectorAll('input').forEach(i=>{i.value=i.name==='foc_quantity'||i.name==='discount_percent'?'0':'';delete i.dataset.wired});document.getElementById('purchase-lines').appendChild(l);wire(document);calc(l)}})();</script>{% endblock %}

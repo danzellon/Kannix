@@ -1,0 +1,154 @@
+{% extends 'base.html' %}
+{% block title %}Categories & Brands · KAANIX{% endblock %}
+
+{% block content %}
+{% set cat_filtered = request.args.get('category_q') or request.args.get('category_status') %}
+{% set brand_filtered = request.args.get('brand_q') or request.args.get('brand_status') %}
+
+<div class="page-head fin-head">
+  <div>
+    <p class="eyebrow">PRODUCT ORGANIZATION</p>
+    <h1>Categories & Brands</h1>
+    <p>Manage product categories and the brands associated with them.</p>
+  </div>
+  <div class="page-actions"><a class="action-button action-secondary" href="#brand-management">Jump to Brands</a></div>
+</div>
+
+<!-- ===================== Categories ===================== -->
+<section class="panel table-panel fin-table-panel inv-section">
+  <div class="inv-section-head">
+    <span class="inv-card-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg></span>
+    <div><h2>Categories</h2><p>Group products so they are easier to find and report on.</p></div>
+    <span class="fin-count">{{ categories|length }} {{ 'category' if categories|length == 1 else 'categories' }}</span>
+  </div>
+
+  <div class="inv-section-tools">
+    {% if can_write %}
+    <form class="inv-create online-required" method="post">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <input type="hidden" name="kind" value="category">
+      <label class="fin-field"><span>New Category</span><input name="name" required maxlength="120" placeholder="Category name"></label>
+      <button class="primary"><svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Create Category</button>
+    </form>
+    {% endif %}
+
+    <form class="filter-bar fin-filters inv-filters-2 inv-inline-filters" method="get">
+      <label class="fin-field fin-search"><span>Search</span><input name="category_q" value="{{ request.args.get('category_q','') }}" placeholder="Search category"></label>
+      <label class="fin-field"><span>Status</span><select name="category_status">
+        <option value="">All statuses</option>
+        <option value="active" {{ 'selected' if request.args.get('category_status')=='active' }}>Active</option>
+        <option value="archived" {{ 'selected' if request.args.get('category_status')=='archived' }}>Archived</option>
+      </select></label>
+      <div class="fin-actions"><button>Search</button>{% if cat_filtered %}<a class="fin-clear" href="{{ url_for('categories_page') }}">Clear</a>{% endif %}</div>
+    </form>
+  </div>
+
+  <div class="fin-table-scroll">
+    <table class="fin-table inv-table">
+      <thead><tr><th>Category</th><th>Associated Brands</th><th>Status</th><th>Actions</th></tr></thead>
+      <tbody>
+      {% for row in categories %}
+        <tr>
+          <td>
+            {% if can_write %}
+            <form class="inline inv-rename" method="post" action="{{ url_for('category_edit',kind='category',row_id=row.id) }}">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+              <input name="name" value="{{ row.name }}" required maxlength="120" aria-label="Category name">
+              <button class="row-action">Rename</button>
+            </form>
+            {% else %}
+              <span class="prod-name">{{ row.name }}</span>
+            {% endif %}
+          </td>
+          <td>
+            {% set linked_brands = brands_by_category.get(row.id, []) %}
+            {% if linked_brands %}
+              <span class="brand-chips">{% for brand in linked_brands %}<span class="cat-chip">{{ brand.name }}</span>{% endfor %}</span>
+            {% else %}
+              <span class="fin-muted">No brands linked</span>
+            {% endif %}
+          </td>
+          <td><span class="status-pill {{ 'is-active' if row.is_active else 'is-archived' }}">{{ 'Active' if row.is_active else 'Archived' }}</span></td>
+          <td>
+            {% if can_write %}
+            <form method="post" action="{{ url_for('category_toggle',kind='category',row_id=row.id) }}">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+              <button class="row-action {{ 'row-action-danger' if row.is_active else '' }}">{{ 'Archive' if row.is_active else 'Reactivate' }}</button>
+            </form>
+            {% endif %}
+          </td>
+        </tr>
+      {% else %}
+        <tr><td colspan="4" class="empty fin-empty"><b>No categories found.</b>{% if cat_filtered %}<span>Try changing or clearing the filters.</span>{% endif %}</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ===================== Brands ===================== -->
+<section class="panel table-panel fin-table-panel inv-section">
+  <div id="brand-management"></div>
+  <div class="inv-section-head">
+    <span class="inv-card-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><circle cx="7.5" cy="7.5" r="1.5"/></svg></span>
+    <div><h2>Brand Management</h2><p>Brands may be associated with one or more product categories.</p></div>
+    <span class="fin-count">{{ brands|length }} {{ 'brand' if brands|length == 1 else 'brands' }}</span>
+  </div>
+
+  <div class="inv-section-tools">
+    {% if can_write %}
+    <form class="inv-create online-required" method="post">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <input type="hidden" name="kind" value="brand">
+      <label class="fin-field"><span>New Brand</span><input name="name" required maxlength="120" placeholder="Brand name"></label>
+      <button class="primary"><svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Create Brand</button>
+    </form>
+    {% endif %}
+
+    <form class="filter-bar fin-filters inv-filters-2 inv-inline-filters" method="get" action="#brand-management">
+      <label class="fin-field fin-search"><span>Search</span><input name="brand_q" value="{{ request.args.get('brand_q','') }}" placeholder="Search brand"></label>
+      <label class="fin-field"><span>Status</span><select name="brand_status">
+        <option value="">All statuses</option>
+        <option value="active" {{ 'selected' if request.args.get('brand_status')=='active' }}>Active</option>
+        <option value="archived" {{ 'selected' if request.args.get('brand_status')=='archived' }}>Archived</option>
+      </select></label>
+      <div class="fin-actions"><button>Search</button>{% if brand_filtered %}<a class="fin-clear" href="{{ url_for('categories_page') }}#brand-management">Clear</a>{% endif %}</div>
+    </form>
+  </div>
+
+  <div class="fin-table-scroll">
+    <table class="fin-table inv-table">
+      <thead><tr><th>Brand</th><th>Status</th><th>Actions</th></tr></thead>
+      <tbody>
+      {% for row in brands %}
+        <tr>
+          <td>
+            {% if can_write %}
+            <form class="inline inv-rename" method="post" action="{{ url_for('category_edit',kind='brand',row_id=row.id) }}">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+              <input name="name" value="{{ row.name }}" required maxlength="120" aria-label="Brand name">
+              <button class="row-action">Rename</button>
+            </form>
+            {% else %}
+              <span class="prod-name">{{ row.name }}</span>
+            {% endif %}
+          </td>
+          <td><span class="status-pill {{ 'is-active' if row.is_active else 'is-archived' }}">{{ 'Active' if row.is_active else 'Archived' }}</span></td>
+          <td>
+            {% if can_write %}
+            <form method="post" action="{{ url_for('category_toggle',kind='brand',row_id=row.id) }}">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+              <button class="row-action {{ 'row-action-danger' if row.is_active else '' }}">{{ 'Archive' if row.is_active else 'Reactivate' }}</button>
+            </form>
+            {% endif %}
+          </td>
+        </tr>
+      {% else %}
+        <tr><td colspan="3" class="empty fin-empty"><b>No brands found.</b>{% if brand_filtered %}<span>Try changing or clearing the filters.</span>{% endif %}</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+
+{% endblock %}

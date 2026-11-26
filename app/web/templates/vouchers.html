@@ -1,0 +1,43 @@
+{% extends 'base.html' %}{% block title %}Vouchers · KAANIX{% endblock %}{% block content %}
+<div class="page-head fin-head"><div><p class="eyebrow">GIFT VOUCHERS</p><h1>Voucher Batches</h1><p>One row per issuance.</p></div><div class="page-actions">{% if can('vouchers.verify') %}<a class="action-button action-secondary" href="{{ url_for('voucher_verify') }}">Verify / Redeem</a>{% endif %}{% if can('vouchers.issue') %}<a class="action-button" href="{{ url_for('voucher_issue') }}"><svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Issue Vouchers</a>{% endif %}</div></div>
+
+<form class="panel filter-bar fin-filters no-print" style="grid-template-columns:minmax(240px,1fr) auto">
+  <label class="fin-field fin-search"><span>Search</span><input name="q" value="{{ request.args.get('q','') }}" placeholder="Customer or barcode"></label>
+  <div class="fin-actions"><button>Search</button>{% if request.args.get('q') %}<a class="fin-clear" href="{{ request.path }}">Clear</a>{% endif %}</div>
+</form>
+
+<section class="panel table-panel fin-table-panel">
+  <div class="fin-table-head"><h2>Batches</h2><span class="fin-count">{{ result.total }} {{ 'batch' if result.total == 1 else 'batches' }}</span></div>
+  <div class="fin-table-scroll">
+  <table class="fin-table"><thead><tr><th>Customer</th><th>Mode</th><th>Voucher Type</th><th class="number">Qty</th><th class="number">Rate</th><th class="number">Total</th><th>Status</th><th>Expiry</th><th>Actions</th></tr></thead><tbody>
+  {% for b in result.rows %}{% set status='Redeemed' if b.redeemed==b.qty else 'Cancelled' if b.cancelled==b.qty else 'Partially Redeemed' if b.redeemed else 'Partially Cancelled' if b.cancelled else 'Expired' if b.expired==b.qty else 'Partially Expired' if b.expired else 'Issued' %}{% set customer=customer_names.get(b.customer_id,'Customer') %}
+  <tr>
+    <td><span class="party"><span class="party-avatar" aria-hidden="true">{{ (customer|string|trim or '?')[:1]|upper }}</span><span class="party-name">{{ customer }}</span></span></td>
+    <td><span class="cat-chip">{{ b.mode|title }}</span></td>
+    <td>{{ type_names.get(b.type_id,'Voucher') }}</td>
+    <td class="number fin-mono">{{ b.qty }}</td>
+    <td class="number fin-mono">{{ currency_symbol }} {{ money(b.rate) }}</td>
+    <td class="number fin-total">{{ currency_symbol }} {{ money(b.rate*b.qty) }}</td>
+    <td><span class="doc-status st-{{ status|lower|replace(' ','-') }}">{{ status }}</span></td>
+    <td class="fin-muted">{{ display_date(b.expiry) }}</td>
+    <td>
+      <div class="row-actions">
+        <a class="row-action" href="{{ url_for('voucher_batch_detail',batch_key=b.batch_key) }}">Details</a>
+        <a class="row-action" href="{{ url_for('voucher_batch_print',batch_key=b.batch_key) }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9V3h12v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M6 14h12v7H6z"/></svg>Print</a>
+        <details class="row-menu">
+          <summary class="row-action">Manage</summary>
+          <div class="row-menu-panel">
+            <form method="post" action="{{ url_for('voucher_batch_expiry',batch_key=b.batch_key) }}" class="inline-form row-menu-form"><label class="fin-field"><span>New expiry date</span><input type="date" name="expiry_date" required></label><button class="row-action">Change Expiry</button></form>
+            <form method="post" action="{{ url_for('voucher_batch_cancel',batch_key=b.batch_key) }}" class="inline-form row-menu-form"><label class="fin-field"><span>Cancel batch</span><input name="reason" placeholder="Cancellation reason" required></label><button class="row-action row-action-danger">Cancel</button></form>
+          </div>
+        </details>
+      </div>
+    </td>
+  </tr>
+  {% else %}
+  <tr><td colspan="9" class="empty fin-empty"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8a2 2 0 0 0 2-2h14a2 2 0 0 0 2 2v2a2 2 0 0 0 0 4v2a2 2 0 0 0-2 2H5a2 2 0 0 0-2-2v-2a2 2 0 0 0 0-4z"/></svg><b>No voucher batches found.</b></td></tr>
+  {% endfor %}
+  </tbody></table>
+  </div>
+  {% include '_pagination.html' %}
+</section>{% endblock %}

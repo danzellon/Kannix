@@ -1,0 +1,38 @@
+{% extends 'base.html' %}
+{% block title %}Activity Logs · KAANIX{% endblock %}
+{% block content %}
+{% set filtered = request.args.get('q') or request.args.get('action') or request.args.get('module') or request.args.get('branch_id') or request.args.get('date_from') or request.args.get('date_to') %}
+<div class="page-head fin-head"><div><p class="eyebrow">AUDIT</p><h1>Activity Logs</h1><p>Most recent three calendar months · meaningful business, security and administration events.</p></div></div>
+
+<form class="panel filter-bar fin-filters inv-filters-6">
+  <label class="fin-field fin-search"><span>Search</span><input name="q" value="{{ request.args.get('q','') }}" placeholder="User, action or reference"></label>
+  <label class="fin-field"><span>Action</span><input name="action" value="{{ request.args.get('action','') }}" placeholder="Action"></label>
+  <label class="fin-field"><span>Module</span><select name="module"><option value="">All modules</option>{% for module in modules %}<option value="{{ module }}" {{ 'selected' if selected_module==module }}>{{ module|replace('_',' ')|title }}</option>{% endfor %}</select></label>
+  <label class="fin-field"><span>Branch</span><select name="branch_id"><option value="">All branches</option>{% for branch in branches %}<option value="{{ branch.id }}" {{ 'selected' if request.args.get('branch_id')==branch.id|string }}>{{ branch.name }}</option>{% endfor %}</select></label>
+  <label class="fin-field"><span>From</span><input type="date" name="date_from" value="{{ request.args.get('date_from','') }}"></label>
+  <label class="fin-field"><span>To</span><input type="date" name="date_to" value="{{ request.args.get('date_to','') }}"></label>
+  <div class="fin-actions"><button>Search</button>{% if filtered %}<a class="fin-clear" href="{{ request.path }}">Clear</a>{% endif %}</div>
+</form>
+
+<section class="panel table-panel fin-table-panel">
+  <div class="fin-table-head"><h2>Events</h2><span class="fin-count">{{ result.total }} {{ 'event' if result.total == 1 else 'events' }}{% if filtered %} · filtered{% endif %}</span></div>
+  <div class="fin-table-scroll">
+  <table class="fin-table inv-table"><thead><tr><th>Date</th><th>User</th><th>Action</th><th>Module</th><th>Branch</th><th>Reference</th><th>Details</th></tr></thead><tbody>
+  {% for row in result.rows %}
+  <tr>
+    <td class="fin-muted">{{ display_datetime(row.created_at_utc) }}</td>
+    <td><span class="party"><span class="party-avatar" aria-hidden="true">{{ (row.username|string|trim or '?')[:1]|upper }}</span><span class="party-name">{{ row.username }}</span></span></td>
+    <td><span class="mv-pill {{ 'mv-out' if 'DELETE' in row.action or 'VOID' in row.action or 'FAIL' in row.action or 'DEACTIVAT' in row.action or 'ARCHIV' in row.action else ('mv-in' if 'CREATE' in row.action or 'SUCCESS' in row.action or 'ADD' in row.action else 'mv-adjust') }}">{{ row.action|replace('_',' ')|title }}</span></td>
+    <td><span class="cat-chip">{{ row.module|replace('_',' ')|title }}</span></td>
+    <td>{{ branch_names.get(row.branch_id,'Company') }}</td>
+    <td>{% if row.entity_reference %}<span class="ref-chip">{{ row.entity_reference }}</span>{% else %}<span class="fin-muted">—</span>{% endif %}</td>
+    <td class="activity-details">{% for key,value in (row.details or {}).items() if key not in ['batch_reference','user_id','branch_id'] %}<span><strong>{{ key|replace('_',' ')|title }}:</strong> {{ value }}</span>{% if not loop.last %}<br>{% endif %}{% endfor %}</td>
+  </tr>
+  {% else %}
+  <tr><td colspan="7" class="empty fin-empty"><b>No matching activity.</b>{% if filtered %}<span>Try changing or clearing the filters.</span>{% endif %}</td></tr>
+  {% endfor %}
+  </tbody></table>
+  </div>
+  {% include '_pagination.html' %}
+</section>
+{% endblock %}

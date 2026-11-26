@@ -1,0 +1,31 @@
+{% extends 'base.html' %}{% block title %}Import Preview · KAANIX{% endblock %}{% block content %}<div class="page-head fin-head"><div><p class="eyebrow">DATA MIGRATION</p><h1>Preview {{ job.import_type|replace('_',' ')|title }}</h1><p>Import ID {{ job.public_id }} · {{ job.status }}</p></div><a href="{{ url_for('migration_center') }}">Import history</a></div><section class="panel"><div class="metrics">
+<article><strong>{{ job.total_count }}</strong><span>Rows</span></article>
+<article><strong>{{ job.valid_count }}</strong><span>Valid</span></article>
+{% if job.status == 'APPLIED' %}
+<article><strong>{{ job.applied_count }}</strong><span>Imported</span></article>
+<article><strong>{{ job.warning_count }}</strong><span>Skipped</span></article>
+{% else %}
+<article><strong>{{ job.warning_count }}</strong><span>Warnings</span></article>
+{% endif %}
+<article><strong>{{ job.error_count }}</strong><span>Errors</span></article>
+</div><form method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><h2>Column mapping</h2><div class="form-grid">{% for field in fields %}<label>{{ field|replace('_',' ')|title }}<select name="map_{{ field }}"><option value="">Not mapped</option>{% for h in headers %}<option value="{{ h }}" {{ 'selected' if job.mapping.get(field)==h }}>{{ h }}</option>{% endfor %}</select></label>{% endfor %}</div><button class="primary">Validate preview</button></form>{% if job.status=='VALIDATED' %}
+<div style="margin-top:24px;padding:20px;border:2px solid var(--primary);border-radius:14px;background:var(--primary-soft)">
+<h2 style="margin:0 0 8px">Ready to Apply — {{ job.valid_count }} Valid Rows</h2>
+
+{% if job.import_type == 'products' %}
+<p style="margin:0 0 16px">Existing products will be skipped and their existing stock will not be changed. Only missing products will be imported.</p>
+<form method="post" action="{{ url_for('migration_apply',public_id=job.public_id) }}" onsubmit="return confirm('Import missing products now? Existing products and their stock will be skipped.');">
+<input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+<button type="submit" class="primary">IMPORT MISSING PRODUCTS NOW</button>
+</form>
+
+{% else %}
+<p style="margin:0 0 16px">Validation passed. Review the source rows below before applying this import.</p>
+<form method="post" action="{{ url_for('migration_apply',public_id=job.public_id) }}" onsubmit="return confirm('Apply this validated import now?');">
+<input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+<button type="submit" class="primary">APPLY IMPORT NOW</button>
+</form>
+{% endif %}
+
+</div>
+{% endif %}{% if issues %}<h2>Row errors</h2><a href="{{ url_for('migration_errors',public_id=job.public_id) }}">Download error rows</a><table><tr><th>Row</th><th>Error</th></tr>{% for e in issues %}<tr><td>{{ e.row_number }}</td><td>{{ e.message }}</td></tr>{% endfor %}</table>{% endif %}</section><section class="panel table-panel"><h2>First 20 source rows</h2><table><thead><tr>{% for h in headers %}<th>{{ h }}</th>{% endfor %}</tr></thead><tbody>{% for row in rows %}<tr>{% for h in headers %}<td>{% if 'date' in h|lower and row.get(h) %}{{ display_date(row.get(h)) }}{% else %}{{ row.get(h,'') }}{% endif %}</td>{% endfor %}</tr>{% endfor %}</tbody></table></section>{% endblock %}

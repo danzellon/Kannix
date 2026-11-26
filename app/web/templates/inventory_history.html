@@ -1,0 +1,40 @@
+{% extends 'base.html' %}{% block title %}Stock History · KAANIX{% endblock %}{% block content %}
+{% set filtered = request.args.get('q') or request.args.get('branch_id') or request.args.get('product_id') or request.args.get('movement_type') or request.args.get('date_from') or request.args.get('date_to') %}
+{% set stock_in = ('OPENING_STOCK','PURCHASE','TRANSFER_IN','SALE_RETURN') %}
+{% set stock_out = ('CLOUD_SALE','SALE','TRANSFER_OUT','PURCHASE_RETURN') %}
+<div class="page-head fin-head"><div><p class="eyebrow">AUDITABLE MOVEMENTS</p><h1>Stock History</h1><p>Opening stock, sales, purchases and adjustments. Historical entries cannot be edited.</p></div></div>
+
+<form class="panel filter-bar fin-filters inv-filters-6" method="get">
+  <label class="fin-field fin-search"><span>Search</span><input name="q" value="{{ request.args.get('q','') }}" placeholder="Product, barcode or reference"></label>
+  <label class="fin-field"><span>Branch</span><select name="branch_id"><option value="">All branches</option>{% for b in branches %}<option value="{{ b.id }}" {{ 'selected' if request.args.get('branch_id')==b.id|string }}>{{ b.name }}</option>{% endfor %}</select></label>
+  <label class="fin-field"><span>Product</span><select name="product_id"><option value="">All products</option>{% for p in products %}<option value="{{ p.id }}" {{ 'selected' if request.args.get('product_id')==p.id|string }}>{{ p.name }}</option>{% endfor %}</select></label>
+  <label class="fin-field"><span>Movement</span><select name="movement_type"><option value="">All movements</option>{% for k in ('OPENING_STOCK','ADJUSTMENT','CLOUD_SALE','SALE','PURCHASE','TRANSFER_IN','TRANSFER_OUT','SALE_RETURN','SALE_RETURN_DAMAGED','PURCHASE_RETURN') %}<option value="{{ k }}" {{ 'selected' if request.args.get('movement_type')==k }}>{{ movement_label(k) }}</option>{% endfor %}</select></label>
+  <label class="fin-field"><span>From</span><input type="date" name="date_from" value="{{ request.args.get('date_from','') }}"></label>
+  <label class="fin-field"><span>To</span><input type="date" name="date_to" value="{{ request.args.get('date_to','') }}"></label>
+  <div class="fin-actions"><button>Filter</button>{% if filtered %}<a class="fin-clear" href="{{ url_for('stock_history') }}">Clear</a>{% endif %}</div>
+</form>
+
+<section class="panel table-panel fin-table-panel">
+  <div class="fin-table-head"><h2>Movements</h2><span class="fin-count">{{ result.total }} {{ 'movement' if result.total == 1 else 'movements' }}{% if filtered %} · filtered{% endif %}</span></div>
+  <div class="fin-table-scroll">
+  <table class="fin-table inv-table"><thead><tr><th>Date/time</th><th>Product</th><th>Branch</th><th>Movement</th><th class="number">Change</th><th class="number">Current stock</th><th>Reference</th><th>User/source</th><th>Reason/notes</th></tr></thead><tbody>
+  {% for m,p,b in rows %}{% set meta=m.metadata_json or {} %}{% set delta=m.quantity_delta|float %}
+  <tr>
+    <td class="fin-muted">{{ display_datetime(m.occurred_at_utc) }}</td>
+    <td><span class="prod-name">{{ p.name }}</span></td>
+    <td>{{ b.name }}</td>
+    <td><span class="mv-pill {{ 'mv-in' if m.movement_type in stock_in else ('mv-out' if m.movement_type in stock_out else ('mv-damaged' if m.movement_type=='SALE_RETURN_DAMAGED' else 'mv-adjust')) }}">{{ movement_label(m.movement_type) }}</span></td>
+    <td class="number">{% if m.movement_type=='SALE_RETURN_DAMAGED' %}<span class="mv-delta is-damaged">{{ quantity(meta.get('damaged_quantity',0)) }} damaged (non-sellable)</span>{% else %}<span class="mv-delta {{ 'is-up' if delta > 0 else ('is-down' if delta < 0 else '') }}">{{ quantity(m.quantity_delta) }}</span>{% endif %}</td>
+    <td class="number fin-total">{{ quantity(current.get(m.id,0)) }}</td>
+    <td><span class="ref-chip">{{ meta.get('document_number',meta.get('return_number',meta.get('reference','Stock movement'))) }}</span></td>
+    <td class="fin-muted">{{ meta.get('source','—') }}</td>
+    <td class="fin-muted inv-notes">{{ meta.get('reason','') }} {{ meta.get('notes','') }}</td>
+  </tr>
+  {% else %}
+  <tr><td colspan="9" class="empty fin-empty"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 2"/></svg><b>No stock movements match these filters.</b>{% if filtered %}<span>Try changing or clearing the filters.</span>{% endif %}</td></tr>
+  {% endfor %}
+  </tbody></table>
+  </div>
+  {% include '_pagination.html' %}
+</section>
+{% endblock %}

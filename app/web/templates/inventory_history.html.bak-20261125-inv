@@ -1,0 +1,12 @@
+{% extends 'base.html' %}{% block title %}Stock History · KAANIX{% endblock %}{% block content %}
+<div class="page-head"><div><p class="eyebrow">AUDITABLE MOVEMENTS</p><h1>Stock History</h1><p>Opening stock, sales, purchases and adjustments. Historical entries cannot be edited.</p></div></div>
+<form class="panel filter-bar" method="get">
+  <input name="q" value="{{ request.args.get('q','') }}" placeholder="Product, barcode or reference">
+  <select name="branch_id"><option value="">All branches</option>{% for b in branches %}<option value="{{ b.id }}" {{ 'selected' if request.args.get('branch_id')==b.id|string }}>{{ b.name }}</option>{% endfor %}</select>
+  <select name="product_id"><option value="">All products</option>{% for p in products %}<option value="{{ p.id }}" {{ 'selected' if request.args.get('product_id')==p.id|string }}>{{ p.name }}</option>{% endfor %}</select>
+  <select name="movement_type"><option value="">All movements</option>{% for k in ('OPENING_STOCK','ADJUSTMENT','CLOUD_SALE','SALE','PURCHASE','TRANSFER_IN','TRANSFER_OUT','SALE_RETURN','SALE_RETURN_DAMAGED','PURCHASE_RETURN') %}<option value="{{ k }}" {{ 'selected' if request.args.get('movement_type')==k }}>{{ movement_label(k) }}</option>{% endfor %}</select>
+  <input type="date" name="date_from" value="{{ request.args.get('date_from','') }}"><input type="date" name="date_to" value="{{ request.args.get('date_to','') }}">
+  <button>Filter</button><a href="{{ url_for('stock_history') }}">Clear</a>
+</form>
+<section class="panel table-panel"><table><thead><tr><th>Date/time</th><th>Product</th><th>Branch</th><th>Movement</th><th>Change</th><th>Current stock</th><th>Reference</th><th>User/source</th><th>Reason/notes</th></tr></thead><tbody>{% for m,p,b in rows %}{% set meta=m.metadata_json or {} %}<tr><td>{{ display_datetime(m.occurred_at_utc) }}</td><td>{{ p.name }}</td><td>{{ b.name }}</td><td>{{ movement_label(m.movement_type) }}</td><td><b>{% if m.movement_type=='SALE_RETURN_DAMAGED' %}{{ quantity(meta.get('damaged_quantity',0)) }} damaged (non-sellable){% else %}{{ quantity(m.quantity_delta) }}{% endif %}</b></td><td>{{ quantity(current.get(m.id,0)) }}</td><td>{{ meta.get('document_number',meta.get('return_number',meta.get('reference','Stock movement'))) }}</td><td>{{ meta.get('source','—') }}</td><td>{{ meta.get('reason','') }} {{ meta.get('notes','') }}</td></tr>{% else %}<tr><td colspan="9" class="empty">No stock movements match these filters.</td></tr>{% endfor %}</tbody></table>{% include '_pagination.html' %}</section>
+{% endblock %}

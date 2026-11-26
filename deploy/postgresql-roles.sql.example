@@ -1,0 +1,17 @@
+-- Run as a PostgreSQL administrator only against the dedicated KAANIX staging database.
+-- Replace role names if required and set passwords interactively; never commit passwords.
+CREATE ROLE kaanix_staging_migrator LOGIN NOINHERIT NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION;
+CREATE ROLE kaanix_staging_runtime LOGIN NOINHERIT NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION;
+
+REVOKE CREATE ON SCHEMA public FROM PUBLIC;
+GRANT CONNECT ON DATABASE kaanix_staging TO kaanix_staging_migrator, kaanix_staging_runtime;
+GRANT USAGE, CREATE ON SCHEMA public TO kaanix_staging_migrator;
+GRANT USAGE ON SCHEMA public TO kaanix_staging_runtime;
+
+-- Execute after each successful Alembic deployment as the migration owner.
+GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO kaanix_staging_runtime;
+GRANT USAGE, SELECT, UPDATE ON ALL SEQUENCES IN SCHEMA public TO kaanix_staging_runtime;
+ALTER DEFAULT PRIVILEGES FOR ROLE kaanix_staging_migrator IN SCHEMA public
+    GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO kaanix_staging_runtime;
+ALTER DEFAULT PRIVILEGES FOR ROLE kaanix_staging_migrator IN SCHEMA public
+    GRANT USAGE, SELECT, UPDATE ON SEQUENCES TO kaanix_staging_runtime;

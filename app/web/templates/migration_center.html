@@ -1,0 +1,45 @@
+{% extends 'base.html' %}{% block title %}Data Import / Migration · KAANIX{% endblock %}{% block content %}
+<div class="page-head fin-head"><div><p class="eyebrow">ADMINISTRATION</p><h1>Data Import / Migration</h1><p>Preview and validate tenant-scoped onboarding data before changing records.</p></div></div>
+
+<section class="panel inv-card">
+  <div class="inv-card-head">
+    <span class="inv-card-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3"/><path d="M7 8l5-5 5 5"/><path d="M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></svg></span>
+    <div><h2>New import</h2><p>Upload a CSV or Excel file. You will see a preview before anything is saved.</p></div>
+  </div>
+  <form method="post" enctype="multipart/form-data"><input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <div class="form-grid inv-grid">
+      <label class="fin-field"><span>Data type</span><select name="import_type" required>{% for key in schemas %}{% if key != 'purchase_orders' %}<option value="{{ key }}">{{ key|replace('_',' ')|title }}</option>{% endif %}{% endfor %}</select></label>
+      <label class="fin-field"><span>Branch</span><select name="branch_id"><option value="">Use branch column</option>{% for b in branches %}<option value="{{ b.id }}">{{ b.name }}</option>{% endfor %}</select></label>
+      <label class="fin-field inv-span-2"><span>CSV or XLSX</span><input type="file" name="file" accept=".csv,.xlsx" required class="file-input"></label>
+    </div>
+    <div class="inv-card-actions" style="margin-top:16px!important"><button class="primary">Preview</button></div>
+  </form>
+</section>
+
+<section class="panel inv-card">
+  <div class="inv-card-head">
+    <span class="inv-card-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2h9l5 5v13a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2z"/><path d="M14 2v6h6"/><path d="M12 12v6M9 15l3 3 3-3"/></svg></span>
+    <div><h2>Download templates</h2><p>Start from a template so your columns match what the importer expects.</p></div>
+  </div>
+  <div class="template-cards tpl-grid">{% for key in schemas %}{% if key != 'purchase_orders' %}<article class="template-card tpl-card"><strong>{{ key|replace('_',' ')|title }}</strong><div><a class="row-action" href="{{ url_for('migration_template',kind=key,fmt='csv') }}">CSV</a><a class="row-action" href="{{ url_for('migration_template',kind=key,fmt='xlsx') }}">Excel</a></div></article>{% endif %}{% endfor %}</div>
+</section>
+
+<section class="panel table-panel fin-table-panel">
+  <div class="fin-table-head"><h2>Import history</h2><span class="fin-count">{{ jobs|length }} {{ 'import' if jobs|length == 1 else 'imports' }}</span></div>
+  <div class="fin-table-scroll">
+  <table class="fin-table"><thead><tr><th>Import ID</th><th>Type</th><th>File</th><th>Status</th><th class="number">Rows</th><th class="number">Applied</th></tr></thead><tbody>
+  {% for j in jobs %}
+  <tr>
+    <td><a class="doc-link" href="{{ url_for('migration_preview',public_id=j.public_id) }}">{{ j.public_id }}</a></td>
+    <td><span class="cat-chip">{{ j.import_type|replace('_',' ')|title }}</span></td>
+    <td class="fin-muted">{{ j.source_name }}</td>
+    <td><span class="doc-status st-{{ j.status|string|lower|replace('_','-') }}">{{ j.status }}</span></td>
+    <td class="number fin-mono">{{ j.total_count }}</td>
+    <td class="number fin-total">{{ j.applied_count }}</td>
+  </tr>
+  {% else %}
+  <tr><td colspan="6" class="empty fin-empty"><b>No imports yet.</b><span>Your import history will appear here.</span></td></tr>
+  {% endfor %}
+  </tbody></table>
+  </div>
+</section>{% endblock %}

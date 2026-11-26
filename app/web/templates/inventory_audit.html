@@ -1,0 +1,30 @@
+{% extends 'base.html' %}{% block title %}Inventory Audit · KAANIX{% endblock %}{% block content %}
+{% set filtered = request.args.get('q') or request.args.get('action') %}
+<div class="page-head fin-head"><div><p class="eyebrow">ATTRIBUTABLE CHANGES</p><h1>Inventory Audit</h1><p>Product, category, import and adjustment actions.</p></div></div>
+
+<form class="panel filter-bar fin-filters inv-filters-2">
+  <label class="fin-field fin-search"><span>Search</span><input name="q" value="{{ request.args.get('q','') }}" placeholder="Action or entity ID"></label>
+  <label class="fin-field"><span>Action</span><input name="action" value="{{ request.args.get('action','') }}" placeholder="Exact action"></label>
+  <div class="fin-actions"><button>Search</button>{% if filtered %}<a class="fin-clear" href="{{ request.path }}">Clear</a>{% endif %}</div>
+</form>
+
+<section class="panel table-panel fin-table-panel">
+  <div class="fin-table-head"><h2>Audit trail</h2><span class="fin-count">{{ result.total }} {{ 'entry' if result.total == 1 else 'entries' }}{% if filtered %} · filtered{% endif %}</span></div>
+  <div class="fin-table-scroll">
+  <table class="fin-table inv-table"><thead><tr><th>Date/time</th><th>Action</th><th>Entity</th><th>Branch</th><th>User</th><th>Details</th></tr></thead><tbody>
+  {% for row in result.rows %}
+  <tr>
+    <td class="fin-muted">{{ display_datetime(row.created_at_utc) }}</td>
+    <td><span class="mv-pill mv-adjust">{{ row.action }}</span></td>
+    <td><code class="ref-chip">{{ row.entity_global_id }}</code></td>
+    <td>{{ row.branch_id or 'Company-wide' }}</td>
+    <td>{{ row.user_id }}</td>
+    <td class="fin-muted inv-notes">{{ (row.details or {}).get('reason','') }} {{ (row.details or {}).get('notes','') }}</td>
+  </tr>
+  {% else %}
+  <tr><td colspan="6" class="empty fin-empty"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg><b>No audit entries found.</b>{% if filtered %}<span>Try changing or clearing the filters.</span>{% endif %}</td></tr>
+  {% endfor %}
+  </tbody></table>
+  </div>
+  {% include '_pagination.html' %}
+</section>{% endblock %}

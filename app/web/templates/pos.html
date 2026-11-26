@@ -1,0 +1,148 @@
+{% extends "base.html" %}{% block title %}Sell / POS · KAANIX{% endblock %}
+{% block content %}<div class="active-pos-session"><strong>SESSION #{{ active_pos_session.id }}</strong> · Opened by: {{ session_opener.display_name }} · Selling as: {{ current_user.display_name }} · {{ active_branch.name }} · {{ active_pos_session.price_mode }}</div><div class="pos-shell">
+<section class="pos-catalog">
+  <div class="pos-title"><div><p class="eyebrow">ONLINE CHECKOUT</p><h1>Sell / POS</h1></div><div><b>{{ active_branch.name }}</b><small>{{ active_pos_session.price_mode }} pricing</small><input id="pos-branch" type="hidden" value="{{ active_branch.id }}"></div></div>
+  <div class="scanner-box"><label for="barcode-input">Scan barcode</label><div class="scanner-row"><input id="barcode-input" autocomplete="off" placeholder="Scan or type barcode and press Enter"><button type="button" id="barcode-add">Add</button></div><small id="scan-status">Scanner ready</small></div>
+  <div class="catalog-search"><input id="product-search" type="search" autocomplete="off" placeholder="Search name, SKU, barcode or category"><div id="category-chips" class="category-chips"><button class="active" data-category="">All</button></div></div>
+  <div id="catalog-status" class="muted">Loading products…</div><div id="product-grid" class="product-grid"></div>
+  <div class="catalog-pager"><button id="prev-products" type="button">← Previous</button><span id="catalog-page">Page 1</span><button id="next-products" type="button">Next →</button></div>
+</section>
+<aside class="bill-panel"><div class="bill-head"><div><p class="eyebrow">CURRENT BILL</p><h2>Cart <span id="cart-count" class="badge">0</span></h2></div><button id="clear-cart" type="button" class="danger-ghost">Clear cart</button></div>
+  <div id="empty-cart" class="empty-cart">Cart is empty<br><small>Scan or tap a product</small></div><div id="cart-lines" class="cart-lines"></div>
+  <div class="bill-controls"><div class="customer-picker"><label>Customer<input id="customer-search" type="search" value="Walk-in Customer" autocomplete="off" aria-autocomplete="list" aria-controls="customer-results"></label><input id="customer-id" type="hidden" value=""><div id="customer-results" class="pos-customer-results" role="listbox" hidden></div></div><div class="customer-actions"><button id="quick-add-customer" type="button" class="customer-quick-add">+ Quick add customer</button></div><div id="customer-meta" class="customer-meta"></div><div id="credit-summary" class="customer-meta" hidden></div>
+    <label>Notes<input id="sale-notes" maxlength="500" placeholder="Optional sale note"></label>
+    <span class="control-label">Payment method</span><div id="payment-buttons" class="payment-buttons">{% for method in payment_methods %}<button class="{{ 'active' if loop.first }}" data-payment="{{ method.code }}">{{ method.name }}</button>{% endfor %}</div><div class="split-payment-toggle"><button id="split-payment-toggle" type="button" class="action-button action-secondary">+ Split Payment</button></div><div id="split-payment-panel" class="split-payment-panel" hidden><div class="split-payment-head"><strong>Split Payment</strong><small>Enter how much was received by each method</small></div><div id="split-payment-rows"></div><div class="split-payment-summary"><div><span>Allocated</span><b id="split-allocated">0.00</b></div><div><span>Remaining</span><b id="split-remaining">0.00</b></div></div><button id="split-payment-add" type="button" class="action-button action-secondary">+ Add Payment Method</button></div>
+  </div>
+  <div class="bill-totals"><div><span>Subtotal</span><strong id="subtotal">0.00</strong></div><div><span>Discount</span><strong id="discount-total">0.00</strong></div><div class="grand-total"><span>Grand total</span><strong id="grand-total">0.00</strong></div></div>
+  <div id="checkout-error" class="checkout-error"></div><button id="complete-sale" class="complete-sale" type="button" disabled>Complete sale</button>
+</aside></div><div id="quick-customer-modal" class="customer-modal" role="dialog" aria-modal="true" aria-labelledby="quick-customer-title" hidden><div class="customer-modal-card"><div class="customer-modal-head"><h2 id="quick-customer-title">Quick Add Customer</h2><button id="quick-customer-cancel-x" type="button" aria-label="Close">×</button></div><form id="quick-customer-form"><label>Customer Name<input name="name" required maxlength="250"></label><label>Mobile Number<input name="mobile" required maxlength="40"></label><label>Email<input name="email" type="email" maxlength="254"></label><label>Customer Code<input name="customer_code" maxlength="80" placeholder="Auto-generated if blank"></label><div id="quick-customer-error" class="checkout-error"></div><div class="customer-modal-actions"><button id="quick-customer-cancel" type="button">Cancel</button><button class="primary" type="submit">Save Customer</button></div></form></div></div>{% endblock %}
+{% block scripts %}<script src="{{ url_for('static',filename='offline-pos.js') }}"></script><script>
+(function(){
+ var paymentMethods={{ payment_methods|tojson }},state={cart:[],page:1,pages:1,category:'',payment:(paymentMethods[0]||{code:'CASH'}).code,busy:false,scanning:false},currency={{ currency_symbol|tojson }},receipt={{ receipt_settings|tojson }},business={{ business_settings|tojson }},autoPrint={{ pos_settings.auto_print|tojson }},activeSession={{ active_pos_session.id|tojson }},sharedSession={{ (active_pos_session.opened_by_user_id != current_user.id)|tojson }},terminalScope={{ ('c' ~ current_user.company_id ~ '-u' ~ current_user.id)|tojson }};
+var el=function(id){return document.getElementById(id)}, money=function(v){return currency+' '+Number(v||0).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2})};
+function branch(){return Number(el('pos-branch').value||0)}
+ function addProduct(p){var type=p.product_type||'PRODUCT';if(!navigator.onLine&&type!=='PRODUCT'){el('scan-status').textContent=type+' requires an online connection';return}if(type==='PRODUCT'&&Number(p.stock)<=0){el('scan-status').textContent='Out of stock: '+p.name;return}var row=state.cart.find(function(x){return x.global_id===p.global_id});if(type==='DELIVERY'){var existing=state.cart.find(function(x){return x.product_type==='DELIVERY'});var charge=Number(prompt('Delivery charge',existing?existing.price:p.selling_price));if(!(charge>0))return;if(existing){existing.global_id=p.global_id;existing.name=p.name;existing.price=charge}else state.cart.push({global_id:p.global_id,name:p.name,product_type:type,price:charge,stock:null,quantity:1,discount_amount:0})}else if(row){if(type==='PRODUCT'&&row.quantity>=Number(p.stock)){el('scan-status').textContent='Available stock is '+p.stock;return}row.quantity++}else{var price=Number(p.selling_price);if(type==='SERVICE'){price=Number(prompt('Service price',price));if(!(price>0))return}state.cart.push({global_id:p.global_id,name:p.name,product_type:type,price:price,stock:p.stock,quantity:1,discount_amount:0})}renderCart();el('scan-status').textContent='Added: '+p.name}
+function renderCatalog(d){state.page=d.page||1;state.pages=d.pages||1;var grid=el('product-grid');grid.innerHTML='';(d.items||[]).forEach(function(p){var b=document.createElement('button');b.type='button';b.className='product-tile';b.disabled=(p.product_type||'PRODUCT')==='PRODUCT'&&Number(p.stock)<=0;b.innerHTML='<span class="product-icon"></span><strong></strong><small></small><span class="product-foot"><b></b><em></em></span>';var icon=b.querySelector('.product-icon');icon.textContent=(p.name||'?').charAt(0).toUpperCase();if(p.image_url){var image=document.createElement('img');image.src=p.image_url;image.alt='';image.loading='lazy';image.onerror=function(){icon.classList.remove('has-image');icon.textContent=(p.name||'?').charAt(0).toUpperCase()};icon.textContent='';icon.classList.add('has-image');icon.appendChild(image)}b.querySelector('strong').textContent=p.name;b.querySelector('small').textContent=(p.product_type||'PRODUCT')+' · '+(p.category||'General');b.querySelector('b').textContent=(p.product_type||'PRODUCT')==='PRODUCT'?money(p.selling_price):'Variable price';var stockLabel=b.querySelector('.product-foot em');if((p.product_type||'PRODUCT')==='PRODUCT'){var stockNumber=Number(p.stock||0);stockLabel.textContent='Stock: '+stockNumber.toLocaleString(undefined,{maximumFractionDigits:4})}else{stockLabel.remove()}b.addEventListener('click',function(){addProduct(p)});grid.appendChild(b)});if(!(d.items||[]).length)grid.innerHTML='<div class="empty-cart">No products found</div>';el('catalog-page').textContent=d.offline?'Local cached catalog':'Page '+state.page+' of '+state.pages;el('prev-products').disabled=d.offline||state.page<=1;el('next-products').disabled=d.offline||state.page>=state.pages;el('catalog-status').textContent=(d.total||0)+(d.offline?' locally cached':' matching')+' items';var chips=el('category-chips');if(chips.children.length===1)(d.categories||[]).forEach(function(c){var b=document.createElement('button');b.type='button';b.dataset.category=c;b.textContent=c;b.addEventListener('click',chooseCategory);chips.appendChild(b)})}
+function loadProducts(page){var q=el('product-search').value.trim();el('catalog-status').textContent='Loading products…';fetch('/api/pos/products?branch_id='+branch()+'&page='+(page||1)+'&q='+encodeURIComponent(q)+'&category='+encodeURIComponent(state.category)).then(function(r){return r.json().then(function(d){if(!r.ok)throw Error(d.error||'Unable to load products');return d})}).then(renderCatalog).catch(function(){KaanixOffline.products(q,state.category).then(function(rows){renderCatalog({items:rows,total:rows.length,offline:true,categories:Array.from(new Set(rows.map(function(x){return x.category||'General'}))).sort()})}).catch(function(e){el('catalog-status').textContent=e.message})})}
+function chooseCategory(e){Array.from(el('category-chips').children).forEach(function(b){b.classList.remove('active')});e.currentTarget.classList.add('active');state.category=e.currentTarget.dataset.category||'';loadProducts(1)}el('category-chips').firstElementChild.addEventListener('click',chooseCategory);
+ function totals(){var sub=state.cart.reduce(function(s,x){return s+x.price*x.quantity},0),discount=state.cart.reduce(function(s,x){return s+(x.product_type==='PRODUCT'?(Number(x.discount_amount)||0):0)},0);return{subtotal:sub,discount:discount,total:sub-discount}}
+ function renderCart(){var box=el('cart-lines');box.innerHTML='';state.cart.forEach(function(row){var line=document.createElement('div');line.className='cart-row';line.innerHTML='<div class="cart-product"><strong></strong><small></small></div><div class="qty-control"><button data-delta="-1">−</button><b></b><button data-delta="1">+</button></div><strong class="line-total"></strong><button class="remove-line">×</button>';line.querySelector('.cart-product strong').textContent=row.name;var small=line.querySelector('.cart-product small');small.textContent=money(row.price)+' each';if(row.product_type==='PRODUCT'){var discount=document.createElement('input');discount.type='number';discount.min='0';discount.step='0.01';discount.value=row.discount_amount||0;discount.title='Disc';discount.addEventListener('input',function(){row.discount_amount=Math.min(row.price*row.quantity,Math.max(0,Number(discount.value)||0));var t=totals();line.querySelector('.line-total').textContent=money(row.price*row.quantity-(row.discount_amount||0));el('subtotal').textContent=money(t.subtotal);el('discount-total').textContent=money(t.discount);el('grand-total').textContent=money(t.total);el('complete-sale').disabled=!state.cart.length||state.busy||t.total<=0;updateCreditSummary();if(splitEnabled())updateSplitSummary()});small.appendChild(document.createTextNode(' · Disc '));small.appendChild(discount)}else{var price=document.createElement('input');price.type='number';price.min='0.01';price.step='0.01';price.value=row.price;price.title='Actual charge';price.addEventListener('change',function(){var value=Number(price.value);if(value>0)row.price=value;renderCart()});small.appendChild(document.createTextNode(' · Charge '));small.appendChild(price)}line.querySelector('.qty-control b').textContent=row.quantity;if(row.product_type==='DELIVERY')line.querySelector('.qty-control').style.display='none';line.querySelector('.line-total').textContent=money(row.price*row.quantity-(row.discount_amount||0));line.querySelectorAll('[data-delta]').forEach(function(b){b.addEventListener('click',function(){var next=row.quantity+Number(b.dataset.delta);if(next<=0)state.cart=state.cart.filter(function(x){return x!==row});else row.quantity=row.product_type==='PRODUCT'?Math.min(next,Number(row.stock)):next;renderCart()})});line.querySelector('.remove-line').addEventListener('click',function(){state.cart=state.cart.filter(function(x){return x!==row});renderCart()});box.appendChild(line)});var t=totals();el('subtotal').textContent=money(t.subtotal);el('discount-total').textContent=money(t.discount);el('grand-total').textContent=money(t.total);el('cart-count').textContent=state.cart.reduce(function(s,x){return s+x.quantity},0);el('empty-cart').style.display=state.cart.length?'none':'block';el('complete-sale').disabled=!state.cart.length||state.busy||t.total<=0}
+function scan(){var input=el('barcode-input'),code=input.value.trim();if(state.scanning)return;if(!code){input.focus();return}state.scanning=true;el('scan-status').textContent='Looking up…';fetch('/api/pos/barcode/'+encodeURIComponent(code)+'?branch_id='+branch()).then(function(r){return r.json().then(function(d){if(!r.ok)throw Error(d.error||'Barcode lookup failed');return d})}).then(addProduct).catch(function(){KaanixOffline.barcode(code).then(function(p){if(!p)throw Error('Product not found in local cache');addProduct(p)}).catch(function(e){el('scan-status').textContent=e.message})}).finally(function(){state.scanning=false;input.value='';input.focus()})}
+function selectedCustomer(){var input=el('customer-id');return{global_id:input.value,contact:input.dataset.contact||'',outstanding:Number(input.dataset.outstanding||0),credit_limit:Number(input.dataset.limit||0),label:input.dataset.label||'Walk-in Customer'}}
+function selectCustomer(c){var input=el('customer-id'),walk=!c||!c.global_id,label=walk?'Walk-in Customer':c.name+(c.contact?' · '+c.contact:'');input.value=walk?'':c.global_id;input.dataset.contact=walk?'':(c.contact||'');input.dataset.outstanding=walk?0:(c.outstanding||0);input.dataset.limit=walk?0:(c.credit_limit||0);input.dataset.label=label;el('customer-search').value=label;el('customer-results').hidden=true;el('customer-meta').textContent=walk?'':'Phone: '+(c.contact||'—')+' · Outstanding: '+money(c.outstanding||0)+' · Limit: '+money(c.credit_limit||0);updateCreditSummary()}
+function renderCustomers(rows){var box=el('customer-results');box.innerHTML='';var walk=document.createElement('button');walk.type='button';walk.role='option';walk.textContent='Walk-in Customer';walk.addEventListener('click',function(e){e.preventDefault();selectCustomer(null)});box.appendChild(walk);rows.forEach(function(c){var b=document.createElement('button');b.type='button';b.role='option';b.innerHTML='<strong></strong><small></small>';b.querySelector('strong').textContent=c.name;b.querySelector('small').textContent=[c.contact,c.customer_code,c.email].filter(Boolean).join(' · ');b.addEventListener('click',function(e){e.preventDefault();selectCustomer(c)});box.appendChild(b)});box.hidden=false}
+var customerRequest=0;function loadCustomers(query){var q=query===undefined?el('customer-search').value.trim():query,requestNumber=++customerRequest;fetch('/api/pos/customers?branch_id='+branch()+'&q='+encodeURIComponent(q)).then(function(r){if(!r.ok)throw Error();return r.json()}).then(function(rows){if(requestNumber===customerRequest)renderCustomers(rows)}).catch(function(){KaanixOffline.customers().then(function(rows){if(requestNumber===customerRequest)renderCustomers(rows.filter(function(c){return !q||(c.name+' '+(c.contact||'')).toLowerCase().includes(q.toLowerCase())}))})})}
+function offlineReceipt(sale,cart){var w=window.open('','_blank','width=420,height=640');if(!w)return;var head=(receipt.show_logo&&business.logo_ext?'<img style="display:block;max-width:42mm;max-height:20mm;margin:auto" src="/company-logo">':'')+(receipt.show_business_name?'<h2>'+String(business.legal_name||'KAANIX POS')+'</h2>':'')+(receipt.show_phone&&business.phone?'<p>'+String(business.phone)+'</p>':'')+(receipt.show_address&&business.address?'<p>'+String(business.address)+'</p>':'')+(receipt.show_ntn&&business.ntn?'<p>NTN: '+String(business.ntn)+'</p>':'')+(receipt.show_strn&&business.strn?'<p>STRN: '+String(business.strn)+'</p>':'');w.document.write('<title>Offline Receipt</title><style>@page{size:80mm auto;margin:3mm}body{width:74mm;margin:auto;font:11px Arial;text-align:center}table{width:100%;text-align:left}td:last-child{text-align:right}.pending{padding:8px;background:#fff3cd;text-align:center}</style>'+head+'<div class="pending">OFFLINE TRANSACTION · PENDING SYNC<br>Balance information is not authoritative offline</div>'+(receipt.show_datetime?'<p>'+new Date(sale.client_created_at).toLocaleString()+'</p>':'')+'<table>'+cart.map(function(x){var gross=x.price*x.quantity,net=gross-(Number(x.discount_amount)||0);return'<tr><td>'+x.name+' × '+x.quantity+(x.discount_amount?' (Disc '+money(x.discount_amount)+')':'')+'</td><td>'+money(net)+'</td></tr>'}).join('')+'</table><h3>Total: '+money(sale.local_total)+'</h3><p>'+String(receipt.footer||'')+'</p><p>'+String(receipt.thank_you||'')+'</p><p><b>Powered by KAANIX</b></p><button onclick="print()">Print receipt</button>');w.document.close()}
+function splitEnabled(){return !el('split-payment-panel').hidden}
+
+function splitRow(method,amount){
+    var row=document.createElement('div');
+    row.className='split-payment-row';
+
+    var select=document.createElement('select');
+    select.className='split-method';
+
+    paymentMethods.forEach(function(m){
+        var option=document.createElement('option');
+        option.value=m.code;
+        option.textContent=m.name;
+        if(m.code===method)option.selected=true;
+        select.appendChild(option);
+    });
+
+    var input=document.createElement('input');
+    input.className='split-amount';
+    input.type='number';
+    input.min='0';
+    input.step='0.01';
+    input.placeholder='Amount';
+    input.value=amount||'';
+
+    var remove=document.createElement('button');
+    remove.type='button';
+    remove.className='danger-ghost split-remove';
+    remove.textContent='×';
+
+    remove.addEventListener('click',function(){
+        row.remove();
+        updateSplitSummary();
+    });
+
+    input.addEventListener('input',updateSplitSummary);
+    select.addEventListener('change',updateSplitSummary);
+
+    row.appendChild(select);
+    row.appendChild(input);
+    row.appendChild(remove);
+    el('split-payment-rows').appendChild(row);
+}
+
+function splitAllocations(){
+    var combined={};
+    Array.from(el('split-payment-rows').querySelectorAll('.split-payment-row')).forEach(function(row){
+        var method=row.querySelector('.split-method').value;
+        var amount=Math.max(0,Number(row.querySelector('.split-amount').value)||0);
+        if(amount>0)combined[method]=(combined[method]||0)+amount;
+    });
+    return Object.keys(combined).map(function(method){
+        return {method:method,amount:Number(combined[method].toFixed(2))};
+    });
+}
+
+function updateSplitSummary(){
+    if(!splitEnabled())return;
+    var total=Number(totals().total.toFixed(2));
+    var allocated=splitAllocations().reduce(function(sum,row){return sum+row.amount},0);
+    allocated=Number(allocated.toFixed(2));
+    var remaining=Number((total-allocated).toFixed(2));
+
+    el('split-allocated').textContent=money(allocated);
+    el('split-remaining').textContent=money(remaining);
+
+    if(Math.abs(remaining)<0.01){
+        el('split-remaining').classList.add('split-ok');
+    }else{
+        el('split-remaining').classList.remove('split-ok');
+    }
+}
+
+ function checkout(){if(state.busy||!state.cart.length)return;if(sharedSession&&!navigator.onLine){el('checkout-error').textContent='Shared POS sessions require an online connection. This sale cannot be saved offline.';return}var customer=el('customer-id').value;var allocations=splitEnabled()?splitAllocations():null;if(splitEnabled()){if(!navigator.onLine){el('checkout-error').textContent='Split payments currently require an internet connection.';return}var allocated=allocations.reduce(function(sum,row){return sum+row.amount},0);var saleTotal=totals().total;if(!allocations.length||Math.abs(allocated-saleTotal)>0.009){el('checkout-error').textContent='Split payment amounts must exactly equal the sale total.';return}if(allocations.some(function(row){return row.method==='CREDIT'})&&!customer){el('checkout-error').textContent='Select a customer when any part of the sale is Credit / Udhar.';return}}else if(state.payment==='CREDIT'&&!customer){el('checkout-error').textContent='Select a customer for Credit / Udhar.';return}var key=crypto.randomUUID(),payload={client_sale_id:key,idempotency_key:key,pos_session_id:activeSession,terminal_id:KaanixOffline.terminal(terminalScope),client_created_at:new Date().toISOString(),branch_id:branch(),lines:state.cart.map(function(x){return{product_global_id:x.global_id,quantity:x.quantity,unit_price:x.product_type==='PRODUCT'?undefined:x.price,discount_amount:x.product_type==='PRODUCT'?(x.discount_amount||0):0}}),customer_global_id:customer||null,payment_method:state.payment,payment_allocations:allocations,notes:el('sale-notes').value,discount_type:'NONE',discount_value:0};state.busy=true;renderCart();el('complete-sale').textContent='Processing…';function queued(){if(sharedSession)return Promise.reject(Error('Shared POS sessions require an online connection. This sale cannot be saved offline.'));var saved=state.cart.slice();return KaanixOffline.queueSale(payload,saved).then(function(sale){offlineReceipt(sale,saved);state.cart=[];renderCart();el('checkout-error').textContent='Offline session sale saved safely · Pending sync'})}var operation=!navigator.onLine?queued():fetch('/api/pos/sales',{method:'POST',headers:{'Content-Type':'application/json','X-CSRF-Token':window.kaanixCsrf},body:JSON.stringify(payload)}).then(function(r){return r.json().then(function(d){if(!r.ok)throw Error(d.error||'Sale failed');return d})}).then(function(d){window.location.assign('/sales/'+d.sale_id+'/receipt'+(autoPrint?'?print=1':''))}).catch(function(e){if(!navigator.onLine)return queued();throw e});operation.catch(function(e){el('checkout-error').textContent=e.message}).finally(function(){state.busy=false;el('complete-sale').textContent='Complete sale';renderCart();el('barcode-input').focus()})}
+el('barcode-input').addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();scan()}});el('barcode-add').addEventListener('click',scan);var timer;el('product-search').addEventListener('input',function(){clearTimeout(timer);timer=setTimeout(function(){loadProducts(1)},200)});el('prev-products').addEventListener('click',function(){loadProducts(state.page-1)});el('next-products').addEventListener('click',function(){loadProducts(state.page+1)});el('clear-cart').addEventListener('click',function(){state.cart=[];renderCart()});el('payment-buttons').querySelectorAll('button').forEach(function(b){b.addEventListener('click',function(){el('payment-buttons').querySelectorAll('button').forEach(function(x){x.classList.remove('active')});b.classList.add('active');state.payment=b.dataset.payment})});el('split-payment-toggle').addEventListener('click',function(){
+    var panel=el('split-payment-panel');
+    panel.hidden=!panel.hidden;
+
+    if(!panel.hidden){
+        el('payment-buttons').querySelectorAll('button').forEach(function(x){x.classList.remove('active')});
+        el('split-payment-rows').innerHTML='';
+        splitRow(state.payment,totals().total.toFixed(2));
+        this.textContent='Use Single Payment';
+    }else{
+        el('payment-buttons').querySelectorAll('button').forEach(function(x){
+            x.classList.toggle('active',x.dataset.payment===state.payment);
+        });
+        this.textContent='+ Split Payment';
+    }
+
+    el('checkout-error').textContent='';
+    updateSplitSummary();
+    updateCreditSummary();
+});
+
+el('split-payment-add').addEventListener('click',function(){
+    splitRow(paymentMethods.length?paymentMethods[0].code:'CASH','');
+    updateSplitSummary();
+});
+
+el('payment-buttons').addEventListener('click',function(){
+    if(splitEnabled()){
+        el('split-payment-panel').hidden=true;
+        el('split-payment-toggle').textContent='+ Split Payment';
+        el('split-payment-rows').innerHTML='';
+    }
+});
+
+el('complete-sale').addEventListener('click',checkout);renderCart();KaanixOffline.refresh(branch(),terminalScope).then(function(){loadProducts(1)}).catch(function(){loadProducts(1)});el('barcode-input').focus();
+var customerTimer,customerSearch=el('customer-search');customerSearch.addEventListener('focus',function(){this.select();loadCustomers('')});customerSearch.addEventListener('input',function(){el('customer-id').value='';el('customer-id').dataset.label='';el('customer-meta').textContent='';updateCreditSummary();clearTimeout(customerTimer);customerTimer=setTimeout(loadCustomers,180)});customerSearch.addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();var choices=el('customer-results').querySelectorAll('button'),first=choices.length>1?choices[1]:choices[0];if(first)first.click()}else if(e.key==='Escape')el('customer-results').hidden=true});customerSearch.addEventListener('blur',function(){setTimeout(function(){el('customer-results').hidden=true},150)});
+function updateCreditSummary(){var box=el('credit-summary'),customer=selectedCustomer(),credit=state.payment==='CREDIT';box.hidden=!credit;if(!credit)return;if(!navigator.onLine){box.textContent='Credit/Udhar requires an internet connection.';return}if(!customer.global_id){box.textContent='Select a real customer; Walk-in Customer cannot receive Udhar.';return}var current=customer.outstanding,limit=customer.credit_limit,sale=totals().total,after=current+sale;box.innerHTML='<b>Current Udhar:</b> '+money(current)+' · <b>This Sale:</b> '+money(sale)+' · <b>After Sale:</b> '+money(after)+' · <b>Credit Limit:</b> '+(limit?money(limit):'No limit');}
+el('payment-buttons').addEventListener('click',function(){setTimeout(updateCreditSummary,0)});el('cart-lines').addEventListener('click',function(){setTimeout(updateCreditSummary,0)});window.addEventListener('online',updateCreditSummary);window.addEventListener('offline',updateCreditSummary);function closeQuickCustomer(){el('quick-customer-modal').hidden=true;el('quick-customer-error').textContent=''}el('quick-add-customer').addEventListener('click',function(){el('quick-customer-modal').hidden=false;el('quick-customer-form').elements.name.focus()});el('quick-customer-cancel').addEventListener('click',closeQuickCustomer);el('quick-customer-cancel-x').addEventListener('click',closeQuickCustomer);el('quick-customer-modal').addEventListener('mousedown',function(e){if(e.target===this)closeQuickCustomer()});el('quick-customer-form').addEventListener('submit',function(e){e.preventDefault();var form=this,button=form.querySelector('[type=submit]'),data={branch_id:branch(),name:form.elements.name.value,mobile:form.elements.mobile.value,email:form.elements.email.value,customer_code:form.elements.customer_code.value};button.disabled=true;el('quick-customer-error').textContent='';fetch('/api/pos/customers',{method:'POST',headers:{'Content-Type':'application/json','X-CSRF-Token':window.kaanixCsrf},body:JSON.stringify(data)}).then(function(r){return r.json().then(function(d){if(!r.ok)throw Error(d.error||'Unable to create customer');return d})}).then(function(customer){selectCustomer(customer);form.reset();closeQuickCustomer();KaanixOffline.refresh(branch(),terminalScope).catch(function(){})}).catch(function(error){el('quick-customer-error').textContent=error.message}).finally(function(){button.disabled=false})});
+})();</script>{% endblock %}

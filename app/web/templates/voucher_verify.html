@@ -1,0 +1,28 @@
+{% extends 'base.html' %}{% block title %}Verify Voucher · KAANIX{% endblock %}{% block content %}
+<div class="page-head fin-head"><div><p class="eyebrow">VOUCHER SCANNER</p><h1>Scan / Verify Voucher</h1><p>Scan a Code 128 barcode or enter the voucher number. Verification is tenant-scoped.</p></div><div class="page-actions"><a class="action-button action-secondary" href="{{ url_for('vouchers_page') }}">View vouchers</a></div></div>
+
+<form class="panel inventory-form inv-card scan-card" method="get">
+  <div class="inv-card-head">
+    <span class="inv-card-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2"/><path d="M7 8v8M10 8v8M13 8v8M16 8v8"/></svg></span>
+    <div><h2>Scan a voucher</h2><p>Point the scanner at the barcode, or type the voucher number and press Enter.</p></div>
+  </div>
+  <div class="scan-row">
+    <label class="fin-field"><span>Barcode or voucher number</span><input name="barcode" autofocus autocomplete="off" value="{{ request.args.get('barcode','') }}" placeholder="Scan barcode" required></label>
+    <button class="primary">Scan / Verify</button>
+  </div>
+</form>
+
+{% if state %}
+<section class="panel inv-card verify-result verify-{{ state|lower|replace(' ','_') }}">
+  <div class="verify-head">
+    <span class="verify-icon" aria-hidden="true">{% if state=='ISSUED' %}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5L20 7"/></svg>{% else %}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v6M12 16.5h.01"/></svg>{% endif %}</span>
+    <div><p class="eyebrow">VERIFICATION RESULT</p><h2>{{ state }}</h2></div>
+  </div>
+  {% if voucher %}
+  <dl class="voucher-details verify-details"><dt>Voucher</dt><dd>{{ voucher.voucher_number }}</dd><dt>Customer</dt><dd>{{ customer_name or 'Customer' }}</dd><dt>Value</dt><dd>{{ currency_symbol }} {{ money(voucher.value) }}</dd><dt>Expiry</dt><dd>{{ display_date(voucher.expires_at_utc) }}</dd><dt>Status</dt><dd>{{ state }}</dd></dl>
+  {% if state=='ISSUED' and can('vouchers.redeem') %}
+  <form method="post" action="{{ url_for('voucher_redeem',voucher_id=voucher.id) }}" class="scan-row redeem-row"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><label class="fin-field"><span>Redeeming branch</span><select name="branch_id" required>{% for branch in current_user_branches %}<option value="{{ branch.id }}">{{ branch.name }}</option>{% endfor %}</select></label><button class="primary">Redeem Voucher</button></form>
+  {% endif %}
+  {% endif %}
+</section>
+{% endif %}{% endblock %}

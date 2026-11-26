@@ -1,0 +1,35 @@
+{% extends 'base.html' %}{% block title %}Stock · KAANIX{% endblock %}{% block content %}
+{% set filtered = request.args.get('q') or request.args.get('branch_id') or request.args.get('category') or status %}
+<div class="page-head fin-head"><div><p class="eyebrow">MOVEMENT-DERIVED</p><h1>{{ 'Low Stock' if status=='low' else 'Out of Stock' if status=='out' else 'Stock by Branch' }}</h1><p>Operational quantity is calculated exclusively from immutable stock movements.</p></div><div class="page-actions"><a class="action-button action-secondary" href="{{ url_for('stock_history') }}"><svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 2"/></svg>Stock History</a></div></div>
+
+<form class="panel filter-bar fin-filters inv-filters-4">
+  <label class="fin-field fin-search"><span>Search</span><input name="q" value="{{ request.args.get('q','') }}" placeholder="Product or barcode"></label>
+  <label class="fin-field"><span>Branch</span><select name="branch_id"><option value="">All permitted branches</option>{% for b in branches %}<option value="{{ b.id }}" {{ 'selected' if request.args.get('branch_id')==b.id|string }}>{{ b.name }}</option>{% endfor %}</select></label>
+  <label class="fin-field"><span>Category</span><select name="category"><option value="">All categories</option>{% for c in categories %}<option {{ 'selected' if request.args.get('category')==c.name }}>{{ c.name }}</option>{% endfor %}</select></label>
+  <label class="fin-field"><span>Stock</span><select name="status"><option value="">All stock</option><option value="low" {{ 'selected' if status=='low' }}>Low stock</option><option value="out" {{ 'selected' if status=='out' }}>Out of stock</option></select></label>
+  <div class="fin-actions"><button>Filter</button>{% if filtered %}<a class="fin-clear" href="{{ request.path }}">Clear</a>{% endif %}</div>
+</form>
+
+<section class="panel table-panel fin-table-panel">
+  <div class="fin-table-head"><h2>Stock levels</h2>{% if result is defined and result.total is defined %}<span class="fin-count">{{ result.total }} {{ 'item' if result.total == 1 else 'items' }}{% if filtered %} · filtered{% endif %}</span>{% endif %}</div>
+  <div class="fin-table-scroll">
+  <table class="fin-table inv-table"><thead><tr><th>Product</th><th>Barcode</th><th>Category</th><th>Branch</th><th class="number">Stock</th><th class="number">Reorder</th>{% if can_view_cost %}<th class="number">Purchase</th>{% endif %}<th class="number">Selling</th><th>Last movement</th></tr></thead><tbody>
+  {% for p,b,qty,last in rows %}{% set a=p.attributes or {} %}{% set q=qty|float %}{% set low=a.get('low_stock_level',0)|float %}
+  <tr>
+    <td><a class="prod-name" href="{{ url_for('product_detail',row_id=p.id) }}">{{ p.name }}</a></td>
+    <td class="fin-mono fin-muted">{{ a.get('barcode','—') }}</td>
+    <td><span class="cat-chip">{{ a.get('category','General') }}</span></td>
+    <td>{{ b.name }}</td>
+    <td class="number"><span class="stock-badge {{ 'is-out' if q <= 0 else ('is-low' if q <= low else 'is-ok') }}">{{ quantity(qty) }}</span></td>
+    <td class="number fin-muted">{{ quantity(a.get('low_stock_level',0)) }}</td>
+    {% if can_view_cost %}<td class="number fin-mono">{{ currency_symbol }} {{ money(a.get('purchase_price',0)) }}</td>{% endif %}
+    <td class="number fin-total">{{ currency_symbol }} {{ money(a.get('selling_price',0)) }}</td>
+    <td class="fin-muted">{{ display_datetime(last) if last else '—' }}</td>
+  </tr>
+  {% else %}
+  <tr><td colspan="{{ 9 if can_view_cost else 8 }}" class="empty fin-empty"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8 12 3 3 8v8l9 5 9-5z"/><path d="M3 8l9 5 9-5"/><path d="M12 13v8"/></svg><b>No stock found.</b>{% if filtered %}<span>Try changing or clearing the filters.</span>{% endif %}</td></tr>
+  {% endfor %}
+  </tbody></table>
+  </div>
+  {% include '_pagination.html' %}
+</section>{% endblock %}

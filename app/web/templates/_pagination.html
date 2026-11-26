@@ -1,0 +1,12 @@
+<nav class="pagination-standard" aria-label="Pagination">
+  <span>Showing {{ result.first|default(0) }}–{{ result.last|default(result.rows|length) }} of {{ result.total }} · Page {{ result.page }} of {{ result.pages }}</span>
+  <div class="page-links">
+    {% if result.page>1 %}<a href="{{ pagination_url(result.page-1) }}">Previous</a>{% endif %}
+    {% set start=[1,result.page-2]|max %}{% set end=[result.pages,result.page+2]|min %}
+    {% if start>1 %}<a href="{{ pagination_url(1) }}">1</a>{% if start>2 %}<span>…</span>{% endif %}{% endif %}
+    {% for number in range(start,end+1) %}<a class="{{ 'current' if number==result.page }}" href="{{ pagination_url(number) }}">{{ number }}</a>{% endfor %}
+    {% if end<result.pages %}{% if end<result.pages-1 %}<span>…</span>{% endif %}<a href="{{ pagination_url(result.pages) }}">{{ result.pages }}</a>{% endif %}
+    {% if result.page<result.pages %}<a href="{{ pagination_url(result.page+1) }}">Next</a>{% endif %}
+  </div>
+  <label>Rows <select onchange="location.href=this.value">{% for size in (25,50,100) %}<option value="{{ pagination_url(1,size) }}" {{ 'selected' if result.per_page==size }}>{{ size }}</option>{% endfor %}</select></label>
+</nav>

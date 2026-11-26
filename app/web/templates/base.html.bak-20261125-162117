@@ -1,0 +1,592 @@
+﻿<!doctype html>
+<html lang="{{ language|default('en') }}" dir="{{ 'rtl' if language|default('en') == 'ar' else 'ltr' }}">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>{% block title %}KAANIX{% endblock %}</title>
+  <script defer src="{{ url_for('static',filename='date-input.js',v='20260825') }}"></script><script defer src="{{ url_for('static',filename='visibility-toggle.js',v='20260827') }}"></script><script defer src="{{ url_for('static',filename='autocomplete.js',v='20260824') }}"></script><script defer src="{{ url_for('static',filename='navigation.js',v='20261117-refinement') }}"></script>
+  <link rel="icon" href="{{ url_for('static',filename='kaanix-pos-logo.png',v='20260821') }}"><link rel="manifest" href="{{ url_for('static',filename='manifest.json') }}"><link rel="stylesheet" href="{{ url_for('static',filename='dashboard.css',v='20261117-refinement') }}"><link rel="stylesheet" href="{{ url_for('static',filename='app.css',v='20260916a') }}"><link rel="stylesheet" href="{{ url_for('static',filename='expense-voucher.css',v='20260826') }}">
+</head>
+<body data-theme="{{ current_user.theme_mode if current_user and current_user.theme_mode in ('light','dark') else 'light' }}" data-accent="{{ current_user.theme_accent if current_user and current_user.theme_accent in ('purple','blue','red','green') else 'purple' }}">
+<header class="topbar"><a class="brand" href="{{ url_for('dashboard') }}">{% if current_user and business_settings.logo_ext %}<img class="header-company-logo" src="{{ url_for('company_logo') }}" alt="Company logo">{% else %}<span>K</span>{% endif %}<b>KAANIX</b></a>{% if current_user %}<button class="menu" id="mobile-nav-toggle" type="button" aria-label="Open navigation" aria-controls="client-sidebar" aria-expanded="false">â˜°</button><div class="header-account"><button id="theme-toggle" class="theme-toggle" type="button" aria-label="Toggle dark or light theme">{{ 'â˜€' if current_user.theme_mode == 'dark' else 'â˜¾' }}</button><div class="account">{{ business_settings.legal_name or 'Company' }} | {{ current_user.display_name }} Â· {{ business_role_label(current_user) }}</div></div>{% endif %}</header>
+
+{% if current_user %}{% set ep=request.endpoint or '' %}{% set sales_active=ep=='pos_page' or ep.startswith('pos_session') or ep in ('sales_page','sale_detail','sale_receipt','sale_return','sale_return_detail','sale_edit','sale_void','customers_page','customer_detail','customer_create','customer_edit','customer_payment','customer_payment_reverse','customer_statement','customer_statement_csv','outstanding_customers') %}{% set inventory_active=ep.startswith('product') or ep.startswith('category') or ep.startswith('categories') or ep.startswith('barcode') or ep in ('stock_page','stock_history','stock_adjust','inventory_audit_page','warehouses_page','warehouse_create','warehouse_update','warehouse_archive','stock_transfer','stock_transfer_products') %}{% set purchases_active=ep.startswith('purchase') or ep.startswith('vendor') or ep=='outstanding_vendors' %}{% set expenses_active=ep.startswith('expense') %}{% set vouchers_active=ep.startswith('voucher') %}{% set reports_active='report' in ep or ep in ('outstanding_customers','outstanding_vendors') %}{% set admin_active=ep.startswith('settings') or ep.startswith('branch') or ep.startswith('user') or ep in ('activity_admin','system_info','migration_center','migration_preview','migration_apply','migration_template','payment_methods_admin','manual_backup') %}
+<aside class="sidebar" id="client-sidebar" aria-label="Business navigation">
+<div class="sidebar-head">
+    <span class="sidebar-title">Navigation</span>
+    <button id="sidebar-collapse" type="button" aria-label="Collapse sidebar" aria-expanded="true"><span aria-hidden="true">«</span></button>
+</div>
+<nav id="primary-navigation">
+{% if can('dashboard.view') %}
+<a class="nav-main-link {{ 'active' if ep=='dashboard' else '' }}" href="{{ url_for('dashboard') }}"><span class="nav-icon" aria-hidden="true">⌂</span><span class="nav-text">Overview</span></a>
+{% endif %}
+
+{% if can('sales.create') or can('pos_sessions.view') or can('sales.view') or can('customers.view') %}
+<div class="nav-item {{ 'current' if sales_active else '' }}" data-nav-item>
+    <button class="nav-main" type="button" aria-expanded="false" aria-controls="flyout-sales"><span class="nav-icon" aria-hidden="true">▣</span><span class="nav-text">Sales</span><span class="nav-caret" aria-hidden="true">›</span></button>
+    <section class="nav-flyout" id="flyout-sales" aria-label="Sales menu">
+        <header>Sales</header>
+        <div class="flyout-links">
+            {% if can('sales.create') %}<a class="{{ 'active' if ep=='pos_page' else '' }}" href="{{ url_for('pos_page') }}">Sell / POS</a>{% endif %}
+            {% if can('pos_sessions.view') %}<a class="{{ 'active' if ep.startswith('pos_session') else '' }}" href="{{ url_for('pos_sessions') }}">POS Sessions</a>{% endif %}
+            {% if can('sales.view') %}<a class="{{ 'active' if ep in ('sales_page','sale_detail','sale_receipt','sale_return','sale_return_detail','sale_edit','sale_void') else '' }}" href="{{ url_for('sales_page') }}">Sales History</a>{% endif %}
+            {% if can('customers.view') %}<a class="{{ 'active' if ep.startswith('customer') else '' }}" href="{{ url_for('customers_page') }}">Customers</a>{% endif %}
+            {% if can('credit.manage') %}<a class="{{ 'active' if ep=='outstanding_customers' else '' }}" href="{{ url_for('outstanding_customers') }}">Customer Udhar</a>{% endif %}
+        </div>
+    </section>
+</div>
+{% endif %}
+
+{% if can('products.view') or can('categories.view') or can('stock.view') or can('warehouse.view') or can('stock.transfer') %}
+<div class="nav-item {{ 'current' if inventory_active else '' }}" data-nav-item>
+    <button class="nav-main" type="button" aria-expanded="false" aria-controls="flyout-inventory"><span class="nav-icon" aria-hidden="true">◇</span><span class="nav-text">Inventory</span><span class="nav-caret" aria-hidden="true">›</span></button>
+    <section class="nav-flyout nav-flyout-wide" id="flyout-inventory" aria-label="Inventory menu">
+        <header>Inventory</header>
+        <div class="flyout-links">
+            {% if can('products.view') %}<a class="{{ 'active' if ep.startswith('product') else '' }}" href="{{ url_for('products_page') }}">Products</a>{% endif %}
+            {% if can('categories.view') %}<a class="{{ 'active' if ep.startswith('category') else '' }}" href="{{ url_for('categories_page') }}">Categories &amp; Brands</a>{% endif %}
+            {% if can('products.view') %}<a class="{{ 'active' if ep.startswith('barcode') else '' }}" href="{{ url_for('barcode_manager') }}">Barcodes &amp; Labels</a>{% endif %}
+            {% if can('stock.view') %}<a class="{{ 'active' if ep=='stock_page' else '' }}" href="{{ url_for('stock_page') }}">Stock Overview</a>{% endif %}
+            {% if can('warehouse.view') %}<a class="{{ 'active' if ep.startswith('warehouse') else '' }}" href="{{ url_for('warehouses_page') }}">Warehouses</a>{% endif %}
+            {% if can('stock.view') and can('stock.transfer') %}<a class="{{ 'active' if ep in ('stock_transfer','stock_transfer_products') else '' }}" href="{{ url_for('stock_transfer') }}">Stock Transfer</a>{% endif %}
+            {% if can('stock.view') %}
+            <a class="{{ 'active' if ep=='stock_history' else '' }}" href="{{ url_for('stock_history') }}">Stock History</a>
+            <a class="{{ 'active' if ep=='inventory_audit_page' else '' }}" href="{{ url_for('inventory_audit_page') }}">Inventory Audit</a>
+            {% endif %}
+        </div>
+    </section>
+</div>
+{% endif %}
+
+{% if can('purchases.view') or can('vendors.view') %}
+<div class="nav-item {{ 'current' if purchases_active else '' }}" data-nav-item>
+    <button class="nav-main" type="button" aria-expanded="false" aria-controls="flyout-purchases"><span class="nav-icon" aria-hidden="true">▤</span><span class="nav-text">Purchases</span><span class="nav-caret" aria-hidden="true">›</span></button>
+    <section class="nav-flyout" id="flyout-purchases" aria-label="Purchases menu">
+        <header>Purchases</header>
+        <div class="flyout-links">
+            {% if can('purchases.view') %}<a class="{{ 'active' if ep.startswith('purchase') else '' }}" href="{{ url_for('purchases_page') }}">Purchase Bills</a>{% endif %}
+            {% if can('purchases.create') %}<a href="{{ url_for('purchase_create') }}">New Purchase</a>{% endif %}
+            {% if can('vendors.view') %}<a class="{{ 'active' if ep.startswith('vendor') else '' }}" href="{{ url_for('vendors_page') }}">Vendors</a>{% endif %}
+            {% if can('purchases.view') %}<a class="{{ 'active' if ep=='outstanding_vendors' else '' }}" href="{{ url_for('outstanding_vendors') }}">Vendor Payables</a>{% endif %}
+        </div>
+    </section>
+</div>
+{% endif %}
+
+{% if can('expenses.view') %}
+<div class="nav-item {{ 'current' if expenses_active else '' }}" data-nav-item>
+    <button class="nav-main" type="button" aria-expanded="false" aria-controls="flyout-expenses"><span class="nav-icon" aria-hidden="true">₨</span><span class="nav-text">Expenses</span><span class="nav-caret" aria-hidden="true">›</span></button>
+    <section class="nav-flyout" id="flyout-expenses" aria-label="Expenses menu">
+        <header>Expenses</header>
+        <div class="flyout-links">
+            <a class="{{ 'active' if ep=='expenses_page' else '' }}" href="{{ url_for('expenses_page') }}">Expense Register</a>
+            {% if can('expenses.create') %}
+            <a class="{{ 'active' if ep=='expense_create' else '' }}" href="{{ url_for('expense_create') }}">New Expense</a>
+            <a class="{{ 'active' if ep=='expense_categories' else '' }}" href="{{ url_for('expense_categories') }}">Expense Categories</a>
+            {% endif %}
+        </div>
+    </section>
+</div>
+{% endif %}
+
+{% if can('vouchers.view') %}
+<div class="nav-item {{ 'current' if vouchers_active else '' }}" data-nav-item>
+    <button class="nav-main" type="button" aria-expanded="false" aria-controls="flyout-vouchers"><span class="nav-icon" aria-hidden="true">◆</span><span class="nav-text">Vouchers</span><span class="nav-caret" aria-hidden="true">›</span></button>
+    <section class="nav-flyout" id="flyout-vouchers" aria-label="Vouchers menu">
+        <header>Vouchers</header>
+        <div class="flyout-links">
+            <a class="{{ 'active' if ep=='vouchers_page' else '' }}" href="{{ url_for('vouchers_page') }}">Voucher Register</a>
+            {% if can('vouchers.issue') %}<a class="{{ 'active' if ep=='voucher_issue' else '' }}" href="{{ url_for('voucher_issue') }}">Issue Vouchers</a>{% endif %}
+            {% if can('vouchers.verify') %}<a class="{{ 'active' if ep=='voucher_verify' else '' }}" href="{{ url_for('voucher_verify') }}">Verify / Redeem</a>{% endif %}
+            {% if can('vouchers.manage_types') %}<a class="{{ 'active' if ep.startswith('voucher_type') else '' }}" href="{{ url_for('voucher_types') }}">Voucher Types</a>{% endif %}
+        </div>
+    </section>
+</div>
+{% endif %}
+
+{% if can('reports.view') %}
+<div class="nav-item {{ 'current' if reports_active else '' }}" data-nav-item>
+    <button class="nav-main" type="button" aria-expanded="false" aria-controls="flyout-reports"><span class="nav-icon" aria-hidden="true">▥</span><span class="nav-text">Reports</span><span class="nav-caret" aria-hidden="true">›</span></button>
+    <section class="nav-flyout nav-flyout-wide" id="flyout-reports" aria-label="Reports menu">
+        <header>Reports</header>
+        <div class="flyout-links">
+            <a class="{{ 'active' if ep=='reports_index' else '' }}" href="{{ url_for('reports_index') }}">Reports Overview</a>
+            <a class="{{ 'active' if ep=='sales_report' else '' }}" href="{{ url_for('sales_report') }}">Sales Report</a>
+            <a class="{{ 'active' if ep=='sales_by_supplier_report' else '' }}" href="{{ url_for('sales_by_supplier_report') }}">Sales by Supplier</a>
+            <a class="{{ 'active' if ep=='profit_report' else '' }}" href="{{ url_for('profit_report') }}">Profit Analysis</a>
+            <a class="{{ 'active' if ep=='top_items_report' else '' }}" href="{{ url_for('top_items_report') }}">Top Selling Items</a>
+            <a class="{{ 'active' if ep=='top_customers_report' else '' }}" href="{{ url_for('top_customers_report') }}">Top Customers</a>
+            <a class="{{ 'active' if ep=='payment_report' else '' }}" href="{{ url_for('payment_report') }}">Payment Methods</a>
+            <a class="{{ 'active' if ep=='expense_report' else '' }}" href="{{ url_for('expense_report') }}">Expenses</a>
+            <a class="{{ 'active' if ep=='purchase_report' else '' }}" href="{{ url_for('purchase_report') }}">Purchases</a>
+            <a class="{{ 'active' if ep=='stock_report' else '' }}" href="{{ url_for('stock_report') }}">Stock Valuation</a>
+            <a class="{{ 'active' if ep=='products_report' else '' }}" href="{{ url_for('products_report') }}">Products Report</a>
+            <a class="{{ 'active' if ep=='customer_invoices_report' else '' }}" href="{{ url_for('customer_invoices_report') }}">Customer Invoices</a>
+            <a class="{{ 'active' if ep=='outstanding_customers' else '' }}" href="{{ url_for('outstanding_customers') }}">Customer Udhar</a>
+            <a class="{{ 'active' if ep=='outstanding_vendors' else '' }}" href="{{ url_for('outstanding_vendors') }}">Vendor Payables</a>
+        </div>
+    </section>
+</div>
+{% endif %}
+
+<a class="nav-main-link {{ 'active' if ep in ('appearance_page','save_appearance') else '' }}" href="{{ url_for('appearance_page') }}"><span class="nav-icon" aria-hidden="true">◐</span><span class="nav-text">Appearance</span></a>
+
+{% if can('settings.manage') or can('branches.manage') or can('users.manage') or can('activity.view') or can('system.view') or can('import.manage') %}
+<div class="nav-item {{ 'current' if admin_active else '' }}" data-nav-item>
+    <button class="nav-main" type="button" aria-expanded="false" aria-controls="flyout-administration"><span class="nav-icon" aria-hidden="true">⚙</span><span class="nav-text">Administration</span><span class="nav-caret" aria-hidden="true">›</span></button>
+    <section class="nav-flyout nav-flyout-wide" id="flyout-administration" aria-label="Administration menu">
+        <header>Administration</header>
+        <div class="flyout-links">
+            {% if can('settings.manage') %}
+            <a class="{{ 'active' if ep=='settings_index' else '' }}" href="{{ url_for('settings_index') }}">Settings Overview</a>
+            <a href="{{ url_for('settings_section',section='business') }}">Business</a>
+            <a href="{{ url_for('settings_section',section='pos') }}">POS Settings</a>
+            <a class="{{ 'active' if ep=='payment_methods_admin' else '' }}" href="{{ url_for('payment_methods_admin') }}">Payment Methods</a>
+            <a href="{{ url_for('settings_section',section='receipt') }}">Receipt / Invoice</a>
+            <a href="{{ url_for('settings_section',section='inventory') }}">Inventory Defaults</a>
+            <a href="{{ url_for('settings_section',section='credit') }}">Customers &amp; Credit</a>
+            <a href="{{ url_for('settings_section',section='purchase') }}">Purchases &amp; Vendors</a>
+            {% endif %}
+            {% if can('branches.manage') %}<a class="{{ 'active' if ep.startswith('branch') else '' }}" href="{{ url_for('branches_admin') }}">Branches</a>{% endif %}
+            {% if can('users.manage') %}<a class="{{ 'active' if ep.startswith('user') else '' }}" href="{{ url_for('users_page') }}">Users &amp; Permissions</a>{% endif %}
+            {% if can('activity.view') %}<a class="{{ 'active' if ep=='activity_admin' else '' }}" href="{{ url_for('activity_admin') }}">Activity Logs</a>{% endif %}
+            {% if can('system.view') %}<a class="{{ 'active' if ep in ('system_info','manual_backup') else '' }}" href="{{ url_for('system_info') }}">System Information</a>{% endif %}
+            {% if can('import.manage') %}<a class="{{ 'active' if ep.startswith('migration') else '' }}" href="{{ url_for('migration_center') }}">Data Import / Migration</a>{% endif %}
+        </div>
+    </section>
+</div>
+{% endif %}
+</nav>
+<form method="post" action="{{ url_for('logout') }}" onsubmit="if(window.kaanixOfflineLogout)window.kaanixOfflineLogout()">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <button class="logout"><span aria-hidden="true">↪</span><span class="nav-text">Log out</span></button>
+</form>
+</aside>
+<button class="nav-scrim" id="nav-scrim" type="button" aria-label="Close navigation" tabindex="-1"></button>
+{% endif %}
+
+<main class="{% if current_user %}content{% else %}login-shell{% endif %}">{% for category,message in get_flashed_messages(with_categories=true) %}<div class="flash {{ category }}">{{ message }}</div>{% endfor %}{% block content %}{% endblock %}{% if current_user %}<footer class="app-footer">Â© KAANIX {{ generated_at.year }} Â· Powered by KAANIX</footer>{% endif %}</main>
+{% if current_user %}<script>window.kaanixCsrf={{ csrf_token|tojson }};(function(){if('serviceWorker'in navigator)navigator.serviceWorker.register('/pos-sw.js',{scope:'/'});var b=document.getElementById('theme-toggle');if(b)b.addEventListener('click',function(){var mode=document.body.dataset.theme==='dark'?'light':'dark';document.body.dataset.theme=mode;b.textContent=mode==='dark'?'â˜€':'â˜¾';fetch('{{ url_for("save_appearance") }}',{method:'POST',headers:{'Content-Type':'application/json','X-CSRF-Token':window.kaanixCsrf},body:JSON.stringify({theme_mode:mode,theme_accent:document.body.dataset.accent||'purple',language:{{ language|tojson }}})});});window.kaanixOfflineLogout=function(){if(window.KaanixOffline&&window.KaanixOffline.logout)window.KaanixOffline.logout();};var savedFocus;try{savedFocus=JSON.parse(sessionStorage.getItem('kaanixFilterFocus')||'null');sessionStorage.removeItem('kaanixFilterFocus')}catch(ignore){}document.querySelectorAll('form.filter-bar,form.analytics-filters').forEach(function(form){form.setAttribute('autocomplete','off');var input=form.querySelector('input[name="q"]');if(!input)return;input.setAttribute('autocomplete','off');input.setAttribute('autocapitalize','none');input.setAttribute('spellcheck','false');input.setAttribute('data-form-type','other');if(savedFocus&&savedFocus.path===location.pathname&&!form.dataset.liveSearch){input.focus();var position=Math.min(savedFocus.position||input.value.length,input.value.length);input.setSelectionRange(position,position)}if(form.dataset.liveSearch)return;var timer,last=input.value;input.addEventListener('input',function(){clearTimeout(timer);var value=input.value;timer=setTimeout(function(){if(value===last)return;last=value;var params=new URLSearchParams(new FormData(form));params.delete('page');var target=form.getAttribute('action')||location.pathname;try{sessionStorage.setItem('kaanixFilterFocus',JSON.stringify({path:target,position:input.selectionStart}))}catch(ignore){}window.location.replace(target+(params.toString()?'?'+params.toString():''))},325)});});})();</script>{% endif %}{% block scripts %}{% endblock %}<script>
+document.addEventListener('DOMContentLoaded', function() {
+    var navItems = document.querySelectorAll('.nav-item[data-nav-item]');
+    
+    navItems.forEach(function(item) {
+        var btn = item.querySelector('.nav-main');
+        if(!btn) return;
+        
+        // Click event
+        btn.addEventListener('click', function(e) {
+            e.preventDefault();
+            e.stopPropagation();
+            
+            // Pehle sab band karein
+            navItems.forEach(function(other) {
+                if(other !== item) {
+                    other.classList.remove('open');
+                }
+            });
+            
+            // Current ko toggle karein
+            item.classList.toggle('open');
+        });
+    });
+
+    // Bahar click karne par sab band ho jayein
+    document.addEventListener('click', function(e) {
+        if(!e.target.closest('.nav-item[data-nav-item]')) {
+            navItems.forEach(function(item) {
+                item.classList.remove('open');
+            });
+        }
+    });
+});
+</script>
+<style>
+/* ===== CISePOS DROPDOWN POSITION & SPACE FIX ===== */
+
+/* 1. Dropdown ko icon ke bilkul sath set karein */
+.nav-flyout {
+    position: absolute !important;
+    left: 80px !important; /* Sidebar ki width ke barabar */
+    top: 0 !important; /* Hamesha icon ke top se shuru ho */
+    height: auto !important; /* Sirf jitna content hai utni height le */
+    min-height: 100% !important;
+    width: 250px !important;
+    background-color: #1e1433 !important;
+    border: 1px solid #3f2d63 !important;
+    border-radius: 0 10px 10px 0 !important;
+    box-shadow: 5px 5px 20px rgba(0,0,0,0.5) !important;
+    display: none !important;
+    z-index: 9999 !important;
+    padding: 0 !important;
+}
+
+/* 2. Icons ke beech ka extra gap khatam karein */
+.sidebar nav {
+    padding: 10px 0 !important;
+    gap: 2px !important; /* Pehle 10px tha, ab kam kar diya */
+}
+
+.sidebar .nav-main, .sidebar .nav-main-link {
+    margin: 2px auto !important; /* Extra space khatam */
+}
+
+/* 3. Dropdown ke andar ka gap theek karein */
+.nav-flyout header {
+    padding: 15px 20px !important;
+    font-size: 18px !important;
+}
+
+.nav-flyout a {
+    padding: 12px 20px !important;
+}
+
+/* 4. Jab dropdown khula ho toh scroll na ho */
+.nav-flyout .flyout-links {
+    padding: 5px 0 !important;
+}
+
+/* Mobile adjustments (waisa hi rahega) */
+@media(max-width: 760px) {
+    .nav-flyout {
+        position: static !important;
+        width: 100% !important;
+        height: auto !important;
+        border-radius: 0 !important;
+        border: none !important;
+        box-shadow: none !important;
+        background: transparent !important;
+    }
+}
+</style>
+
+
+
+
+
+
+
+
+<style>
+/* ===== Hide Theme Toggle Button ===== */
+#theme-toggle, .theme-toggle {
+    display: none !important;
+}
+</style>
+
+<style>
+/* ===== FORCE COMPACT FILTER BAR (Overrides Everything) ===== */
+form.analytics-filters {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    align-items: center !important;
+    gap: 10px !important;
+    padding: 12px 16px !important;
+    background: #ffffff !important;
+    border: 1px solid #e5e7eb !important;
+    border-radius: 8px !important;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.05) !important;
+}
+
+/* Sab inputs aur selects ko chota karein */
+form.analytics-filters select,
+form.analytics-filters input[type="date"] {
+    height: 38px !important;
+    min-height: 38px !important;
+    max-height: 38px !important;
+    padding: 0 12px !important;
+    font-size: 13px !important;
+    border: 1px solid #d1d5db !important;
+    border-radius: 6px !important;
+    background-color: #ffffff !important;
+    color: #374151 !important;
+    width: auto !important;
+    box-sizing: border-box !important;
+}
+
+/* Date Picker ke Button (Jo JS se aa raha hai) ko chota karein */
+.date-control button {
+    height: 38px !important;
+    min-height: 38px !important;
+    max-height: 38px !important;
+    width: 38px !important;
+    padding: 0 !important;
+    background-color: #3b82f6 !important;
+    border-radius: 6px !important;
+    border: none !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+}
+
+/* Calendar Icon ko chota karein */
+.date-control button svg,
+.date-control button img,
+.date-control button i {
+    width: 16px !important;
+    height: 16px !important;
+    font-size: 16px !important;
+}
+
+/* Apply Button */
+form.analytics-filters button[type="submit"],
+form.analytics-filters button:not(.date-control button) {
+    height: 38px !important;
+    min-height: 38px !important;
+    max-height: 38px !important;
+    padding: 0 20px !important;
+    font-size: 13px !important;
+    font-weight: 600 !important;
+    background-color: #3b82f6 !important;
+    color: white !important;
+    border: none !important;
+    border-radius: 6px !important;
+    cursor: pointer !important;
+    width: auto !important;
+    box-sizing: border-box !important;
+}
+</style>
+<style>
+/* ===== LOGOUT BUTTON FIX (Match Sidebar Icons) ===== */
+
+/* 1. Form container ko set karein */
+.sidebar form {
+    margin-top: auto !important;
+    width: 100% !important;
+    padding: 10px 0 !important;
+    background: transparent !important;
+    display: flex !important;
+    justify-content: center !important;
+}
+
+/* 2. Logout button ko chota aur icon jesa banayein */
+.sidebar .logout {
+    display: flex !important;
+    justify-content: center !important;
+    align-items: center !important;
+    width: 56px !important;
+    height: 56px !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border-radius: 10px !important;
+    background: transparent !important;
+    color: #a99bcf !important; /* Light Purple Icon Color */
+    border: none !important;
+    box-shadow: none !important;
+    font-size: 26px !important;
+    cursor: pointer !important;
+    transition: all 0.2s ease !important;
+}
+
+/* 3. Text (Log out) ko chupayein */
+.sidebar .logout .nav-text {
+    display: none !important;
+}
+
+/* 4. Hover karne par Purple ho, Red na ho */
+.sidebar .logout:hover {
+    background-color: #7756c8 !important; /* Purple Highlight */
+    color: #ffffff !important;
+}
+</style>
+
+<style>
+/* ===== CISePOS SIDEBAR DESIGN (DARK PURPLE) ===== */
+
+/* 1. Force Sidebar Width & Color */
+.sidebar, body.nav-collapsed .sidebar {
+    width: 80px !important;
+    min-width: 80px !important;
+    max-width: 80px !important;
+    background-color: #1e1433 !important; /* Dark Purple */
+    padding: 0 !important;
+    border-right: 1px solid #2c1f4a !important;
+    overflow: visible !important;
+    display: flex !important;
+    flex-direction: column !important;
+}
+
+/* 2. Hide All Text & Headers */
+.sidebar-head, .sidebar-title, .sidebar .nav-text, .sidebar .nav-caret {
+    display: none !important;
+    visibility: hidden !important;
+    opacity: 0 !important;
+    width: 0 !important;
+    height: 0 !important;
+    font-size: 0 !important;
+}
+
+/* 3. Center Icons Only */
+.sidebar nav {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    padding: 15px 0 !important;
+    gap: 10px !important;
+    width: 100% !important;
+    overflow: visible !important;
+}
+
+.sidebar .nav-main, .sidebar .nav-main-link {
+    display: flex !important;
+    justify-content: center !important;
+    align-items: center !important;
+    width: 56px !important;
+    height: 56px !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border-radius: 10px !important;
+    background: transparent !important;
+    color: #a99bcf !important; /* Light Purple Icon */
+    box-sizing: border-box !important;
+    border: none !important;
+}
+
+.sidebar .nav-icon {
+    font-size: 26px !important;
+    margin: 0 !important;
+    width: auto !important;
+    height: auto !important;
+    display: block !important;
+    line-height: 1 !important;
+}
+
+/* 4. Hover & Active States */
+.sidebar .nav-main:hover, .sidebar .nav-main-link:hover,
+.sidebar .nav-item.current > .nav-main,
+.sidebar .nav-main-link.active {
+    background-color: #7756c8 !important; /* Purple Highlight */
+    color: #ffffff !important;
+    box-shadow: none !important;
+}
+
+/* 5. Adjust Content Area */
+.content {
+    margin-left: 80px !important;
+}
+
+/* 6. CISePOS Style Dropdown (Flyout) */
+.nav-flyout {
+    position: fixed !important;
+    left: 80px !important;
+    top: 60px !important;
+    height: calc(100vh - 60px) !important;
+    width: 210px !important;
+    background-color: #1e1433 !important;
+    border: none !important;
+    border-radius: 0 !important;
+    box-shadow: 5px 0 25px rgba(0,0,0,0.6) !important;
+    padding: 0 !important;
+    display: none !important;
+    z-index: 9999 !important;
+    margin: 0 !important;
+}
+
+.nav-item.open > .nav-flyout {
+    display: flex !important;
+    flex-direction: column !important;
+}
+
+.nav-flyout header {
+    color: #ffffff !important;
+    font-size: 20px !important;
+    font-weight: 600 !important;
+    padding: 25px 20px !important;
+    border-bottom: 1px solid #3f2d63 !important;
+    text-align: left !important;
+    display: block !important;
+    margin: 0 !important;
+}
+
+.nav-flyout .flyout-links {
+    display: flex !important;
+    flex-direction: column !important;
+    padding: 10px 0 !important;
+    gap: 0 !important;
+    width: 100% !important;
+}
+
+.nav-flyout a {
+    color: #ffffff !important;
+    padding: 15px 20px !important;
+    font-size: 14px !important;
+    font-weight: 500 !important;
+    text-decoration: none !important;
+    background: transparent !important;
+    border-radius: 0 !important;
+    display: block !important;
+    width: 100% !important;
+    box-sizing: border-box !important;
+    margin: 0 !important;
+}
+
+.nav-flyout a:hover, .nav-flyout a.active {
+    background-color: #2c1f4a !important;
+    color: #ffffff !important;
+    box-shadow: none !important;
+}
+
+/* 7. Logout Button Style */
+.sidebar form { background: transparent !important; width: 100% !important; margin-top: auto !important; padding: 10px 0 !important; }
+.sidebar .logout {
+    display: flex !important;
+    justify-content: center !important;
+    align-items: center !important;
+    width: 56px !important;
+    height: 56px !important;
+    margin: 0 auto !important;
+    padding: 0 !important;
+    border-radius: 10px !important;
+    background: transparent !important;
+    color: #a99bcf !important;
+    border: none !important;
+}
+.sidebar .logout .nav-text { display: none !important; }
+.sidebar .logout:hover { background-color: #b4232f !important; color: #fff !important; }
+
+/* 8. Mobile View (Wapis normal) */
+@media(max-width: 760px) {
+    .content { margin-left: 0 !important; }
+    .sidebar, body.nav-collapsed .sidebar {
+        width: 280px !important;
+        min-width: 280px !important;
+        max-width: 100vw !important;
+        transform: translateX(-105%) !important;
+        display: flex !important;
+    }
+    .nav-open .sidebar { transform: translateX(0) !important; }
+    .sidebar-head, .sidebar-title, .sidebar .nav-text, .sidebar .nav-caret {
+        display: block !important;
+        visibility: visible !important;
+        opacity: 1 !important;
+        width: auto !important;
+        height: auto !important;
+        font-size: inherit !important;
+    }
+    .sidebar nav { align-items: flex-start !important; padding: 10px !important; gap: 4px !important; }
+    .sidebar .nav-main, .sidebar .nav-main-link { justify-content: flex-start !important; padding: 10px 15px !important; width: 100% !important; }
+    .sidebar .nav-icon { margin-right: 15px !important; font-size: 20px !important; }
+    .sidebar .logout { width: 100% !important; justify-content: flex-start !important; padding: 10px 15px !important; }
+}
+</style>
+</body></html>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

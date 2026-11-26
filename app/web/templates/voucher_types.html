@@ -1,0 +1,26 @@
+{% extends 'base.html' %}{% block title %}Voucher Types · KAANIX{% endblock %}{% block content %}
+<div class="page-head fin-head"><div><p class="eyebrow">GIFT VOUCHERS</p><h1>Voucher Types</h1><p>Create, edit or archive company voucher types without deleting history.</p></div><div class="page-actions"><a class="action-button" href="{{ url_for('voucher_issue') }}">Issue Vouchers</a></div></div>
+
+<form method="post" class="panel inventory-form inv-card">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+  <div class="inv-card-head">
+    <span class="inv-card-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8a2 2 0 0 0 2-2h14a2 2 0 0 0 2 2v2a2 2 0 0 0 0 4v2a2 2 0 0 0-2 2H5a2 2 0 0 0-2-2v-2a2 2 0 0 0 0-4z"/><path d="M12 9v6M9 12h6"/></svg></span>
+    <div><h2>Add a voucher type</h2><p>Set the default value and how long vouchers of this type stay valid.</p></div>
+  </div>
+  <div class="form-grid inv-grid">
+    <label class="fin-field inv-span-2"><span>Voucher Type Name</span><input name="name" required placeholder="e.g. Eid Gift Voucher"></label>
+    <label class="fin-field"><span>Default Value</span><input name="value" type="number" step=".01" value="0"></label>
+    <label class="fin-field"><span>Default Validity Days</span><input name="validity_days" type="number" value="30" min="1"></label>
+    <label class="fin-field inv-span-full"><span>Description / Notes <em class="optional">Optional</em></span><textarea name="description"></textarea></label>
+  </div>
+  <div class="inv-card-actions"><button class="primary"><svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Add Voucher Type</button></div>
+</form>
+
+<section class="panel table-panel fin-table-panel">
+  <div class="fin-table-head"><h2>Voucher types</h2><span class="fin-count">{% set n = result.total if result is defined else rows|length %}{{ n }} {{ 'type' if n == 1 else 'types' }}</span></div>
+  <div class="fin-table-scroll">
+  <table class="fin-table voucher-type-table"><thead><tr><th>Name</th><th>Value</th><th>Validity (days)</th><th>Status</th><th>Actions</th></tr></thead><tbody>{% for row in rows %}<tr><form method="post" action="{{ url_for('voucher_type_edit',type_id=row.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><td><input name="name" value="{{ row.name }}" required aria-label="Name"><textarea name="description" aria-label="Description" placeholder="Description">{{ row.description }}</textarea></td><td><input name="value" type="number" step=".01" value="{{ row.default_value }}" aria-label="Value"></td><td><input name="validity_days" type="number" min="1" value="{{ row.validity_days }}" aria-label="Validity days"></td><td><span class="status-pill {{ 'is-active' if row.is_active else 'is-archived' }}">{{ 'Active' if row.is_active else 'Archived' }}</span></td><td><div class="row-actions"><button class="row-action">Save</button></form><form method="post" action="{{ url_for('voucher_type_toggle',type_id=row.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button class="row-action {{ 'row-action-danger' if row.is_active else '' }}">{{ 'Archive' if row.is_active else 'Activate' }}</button></form></div></td></tr>{% else %}<tr><td colspan="5" class="empty fin-empty"><b>No voucher types yet.</b><span>Add your first voucher type above.</span></td></tr>{% endfor %}</tbody></table>
+  </div>
+  {% include '_pagination.html' %}
+</section>
+{% endblock %}

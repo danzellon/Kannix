@@ -1,0 +1,34 @@
+﻿{% extends 'base.html' %}{% block title %}Purchases · KAANIX{% endblock %}{% block content %}
+{% set filtered = request.args.get('q') or request.args.get('status') or request.args.get('date_from') or request.args.get('date_to') %}
+<div class="page-head fin-head"><div><p class="eyebrow">PURCHASING</p><h1>Purchase Bills</h1><p>Supplier bills, payments and outstanding balances.</p></div>{% if can_write %}<div class="page-actions"><a class="action-button" href="{{ url_for('purchase_create') }}"><svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>New Purchase</a></div>{% endif %}</div>
+
+<form class="panel filter-bar fin-filters inv-filters-4">
+  <label class="fin-field fin-search"><span>Search</span><input name="q" value="{{ request.args.get('q','') }}" placeholder="Purchase, supplier reference or vendor"></label>
+  <label class="fin-field"><span>Status</span><select name="status"><option value="">All statuses</option>{% for s in ('DRAFT','POSTED','PARTIALLY_PAID','PAID') %}<option value="{{ s }}" {% if request.args.get('status','') == s %}selected{% endif %}>{{ s }}</option>{% endfor %}</select></label>
+  <label class="fin-field"><span>From</span><input type="date" name="date_from" value="{{ request.args.get('date_from','') }}" title="From Date" aria-label="From Date"></label>
+  <label class="fin-field"><span>To</span><input type="date" name="date_to" value="{{ request.args.get('date_to','') }}" title="To Date" aria-label="To Date"></label>
+  <div class="fin-actions"><button>Search</button>{% if filtered %}<a class="fin-clear" href="{{ request.path }}">Clear</a>{% endif %}</div>
+</form>
+
+<section class="panel table-panel fin-table-panel">
+  <div class="fin-table-head"><h2>Bills</h2><span class="fin-count">{{ result.total }} {{ 'bill' if result.total == 1 else 'bills' }}{% if filtered %} · filtered{% endif %}</span></div>
+  <div class="fin-table-scroll">
+  <table class="fin-table"><thead><tr><th>Bill</th><th>Date</th><th>Vendor</th><th>Supplier Ref</th><th class="number">Total</th><th class="number">Paid</th><th class="number">Outstanding</th><th>Status</th></tr></thead><tbody>
+  {% for p in result.rows %}{% set vendor = vendors.get(p.vendor_global_id,'—') %}{% set due = purchase_outstanding(p) %}
+  <tr>
+    <td><a class="doc-link" href="{{ url_for('purchase_detail_v4',row_id=p.id) }}">{{ p.purchase_number }}</a></td>
+    <td class="fin-muted">{{ display_date(p.purchase_date) }}</td>
+    <td><span class="party"><span class="party-avatar" aria-hidden="true">{{ (vendor|string|trim or '?')[:1]|upper }}</span><span class="party-name">{{ vendor }}</span></span></td>
+    <td class="fin-muted">{{ p.supplier_reference or '—' }}</td>
+    <td class="number fin-total">{{ money(p.grand_total) }}</td>
+    <td class="number fin-mono">{{ money(p.amount_paid) }}</td>
+    <td class="number"><span class="amount-due {{ 'is-due' if (due or 0) > 0 else 'is-clear' }}">{{ money(due) }}</span></td>
+    <td><span class="doc-status st-{{ p.status|lower|replace('_','-') }}">{{ p.status|replace('_',' ') }}</span></td>
+  </tr>
+  {% else %}
+  <tr><td colspan="8" class="empty fin-empty"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2h9l5 5v13a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2z"/><path d="M14 2v6h6"/><path d="M9 14h6M9 18h4"/></svg><b>No purchase bills found.</b>{% if filtered %}<span>Try changing or clearing the filters.</span>{% endif %}</td></tr>
+  {% endfor %}
+  </tbody></table>
+  </div>
+  {% include '_pagination.html' %}
+</section>{% endblock %}

@@ -1,0 +1,264 @@
+{% extends 'base.html' %}
+{% block title %}Categories & Brands · KAANIX{% endblock %}
+
+{% block content %}
+
+<div class="page-head">
+  <div>
+    <p class="eyebrow">PRODUCT ORGANIZATION</p>
+    <h1>Categories & Brands</h1>
+    <p>Manage product categories and the brands associated with them.</p>
+  </div>
+</div>
+
+<section class="panel">
+  <h2>Categories</h2>
+
+  {% if can_write %}
+  <form class="compact-form online-required" method="post">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <input type="hidden" name="kind" value="category">
+
+    <label>
+      New Category
+      <input name="name"
+             required
+             maxlength="120"
+             placeholder="Category name">
+    </label>
+
+    <button class="primary">Create Category</button>
+  </form>
+  {% endif %}
+
+  <form class="filter-bar" method="get">
+    <input name="category_q"
+           value="{{ request.args.get('category_q','') }}"
+           placeholder="Search category">
+
+    <select name="category_status">
+      <option value="">All statuses</option>
+
+      <option value="active"
+        {{ 'selected' if request.args.get('category_status')=='active' }}>
+        Active
+      </option>
+
+      <option value="archived"
+        {{ 'selected' if request.args.get('category_status')=='archived' }}>
+        Archived
+      </option>
+    </select>
+
+    <button>Search</button>
+    <a href="{{ url_for('categories_page') }}">Clear</a>
+  </form>
+
+  <div class="table-panel">
+    <table>
+      <thead>
+        <tr>
+          <th>Category</th>
+          <th>Associated Brands</th>
+          <th>Status</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+
+      <tbody>
+      {% for row in categories %}
+        <tr>
+          <td>
+            {% if can_write %}
+            <form class="inline"
+                  method="post"
+                  action="{{ url_for('category_edit',kind='category',row_id=row.id) }}">
+
+              <input type="hidden"
+                     name="csrf_token"
+                     value="{{ csrf_token }}">
+
+              <input name="name"
+                     value="{{ row.name }}"
+                     required
+                     maxlength="120">
+
+              <button>Rename</button>
+            </form>
+            {% else %}
+              <b>{{ row.name }}</b>
+            {% endif %}
+          </td>
+
+          <td>
+            {% set linked_brands = brands_by_category.get(row.id, []) %}
+
+            {% if linked_brands %}
+              {% for brand in linked_brands %}
+                <span style="
+                  display:inline-block;
+                  padding:4px 8px;
+                  margin:2px;
+                  border:1px solid #d8d8d8;
+                  border-radius:12px;
+                  white-space:nowrap;
+                ">
+                  {{ brand.name }}
+                </span>
+              {% endfor %}
+            {% else %}
+              <span class="empty">No brands linked</span>
+            {% endif %}
+          </td>
+
+          <td>
+            {{ 'Active' if row.is_active else 'Archived' }}
+          </td>
+
+          <td>
+            {% if can_write %}
+            <form method="post"
+                  action="{{ url_for('category_toggle',kind='category',row_id=row.id) }}">
+
+              <input type="hidden"
+                     name="csrf_token"
+                     value="{{ csrf_token }}">
+
+              <button>
+                {{ 'Archive' if row.is_active else 'Reactivate' }}
+              </button>
+            </form>
+            {% endif %}
+          </td>
+        </tr>
+
+      {% else %}
+        <tr>
+          <td colspan="4" class="empty">
+            No categories found.
+          </td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+
+
+<section class="panel">
+  <div id="brand-management"></div>
+  <h2>Brand Management</h2>
+
+  <p>
+    Brands may be associated with one or more product categories.
+  </p>
+
+  {% if can_write %}
+  <form class="compact-form online-required" method="post">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <input type="hidden" name="kind" value="brand">
+
+    <label>
+      New Brand
+      <input name="name"
+             required
+             maxlength="120"
+             placeholder="Brand name">
+    </label>
+
+    <button class="primary">Create Brand</button>
+  </form>
+  {% endif %}
+
+  <form class="filter-bar" method="get" action="#brand-management">
+    <input name="brand_q"
+           value="{{ request.args.get('brand_q','') }}"
+           placeholder="Search brand">
+
+    <select name="brand_status">
+      <option value="">All statuses</option>
+
+      <option value="active"
+        {{ 'selected' if request.args.get('brand_status')=='active' }}>
+        Active
+      </option>
+
+      <option value="archived"
+        {{ 'selected' if request.args.get('brand_status')=='archived' }}>
+        Archived
+      </option>
+    </select>
+
+    <button>Search</button>
+    <a href="{{ url_for('categories_page') }}#brand-management">Clear</a>
+  </form>
+
+  <div class="table-panel">
+    <table>
+      <thead>
+        <tr>
+          <th>Brand</th>
+          <th>Status</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+
+      <tbody>
+      {% for row in brands %}
+        <tr>
+          <td>
+            {% if can_write %}
+            <form class="inline"
+                  method="post"
+                  action="{{ url_for('category_edit',kind='brand',row_id=row.id) }}">
+
+              <input type="hidden"
+                     name="csrf_token"
+                     value="{{ csrf_token }}">
+
+              <input name="name"
+                     value="{{ row.name }}"
+                     required
+                     maxlength="120">
+
+              <button>Rename</button>
+            </form>
+            {% else %}
+              {{ row.name }}
+            {% endif %}
+          </td>
+
+          <td>
+            {{ 'Active' if row.is_active else 'Archived' }}
+          </td>
+
+          <td>
+            {% if can_write %}
+            <form method="post"
+                  action="{{ url_for('category_toggle',kind='brand',row_id=row.id) }}">
+
+              <input type="hidden"
+                     name="csrf_token"
+                     value="{{ csrf_token }}">
+
+              <button>
+                {{ 'Archive' if row.is_active else 'Reactivate' }}
+              </button>
+            </form>
+            {% endif %}
+          </td>
+        </tr>
+
+      {% else %}
+        <tr>
+          <td colspan="3" class="empty">
+            No brands found.
+          </td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+
+{% endblock %}

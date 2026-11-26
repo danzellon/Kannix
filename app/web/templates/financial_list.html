@@ -1,0 +1,40 @@
+{% extends 'base.html' %}{% block title %}{{ title }} · KAANIX{% endblock %}{% block content %}
+{% set filtered = request.args.get('q') or request.args.get('branch_id') or request.args.get('status') or request.args.get('user_id') or request.args.get('date_from') or request.args.get('date_to') %}
+<div class="page-head fin-head">
+  <div><p class="eyebrow">TRANSACTIONS</p><h1>{{ title }}</h1><p>Search and review company transactions.</p></div>
+  {% if kind=='SALE' and can('sales.create') %}<div class="page-actions"><a class="action-button" href="{{ url_for('pos_page') }}"><svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>New Sale</a></div>{% endif %}
+</div>
+
+<form class="panel filter-bar fin-filters{% if kind=='SALE' %} sales-filter-bar{% endif %}">
+  <label class="fin-field fin-search"><span>Search</span><input name="q" value="{{ request.args.get('q','') }}" placeholder="Document, customer/mobile, payment"></label>
+  <label class="fin-field"><span>Branch</span><select name="branch_id"><option value="">All permitted branches</option>{% for id,name in allowed_branches %}<option value="{{ id }}" {{ 'selected' if request.args.get('branch_id')|int==id }}>{{ name }}</option>{% endfor %}</select></label>
+  <label class="fin-field"><span>Status</span><select name="status"><option value="">All statuses</option><option value="ACTIVE" {{ 'selected' if request.args.get('status')=='ACTIVE' }}>ACTIVE</option><option value="VOID" {{ 'selected' if request.args.get('status')=='VOID' }}>VOID</option></select></label>
+  {% if kind=='SALE' %}
+  <label class="fin-field"><span>User</span><select name="user_id"><option value="">All users</option>{% for user in sale_filter_users %}<option value="{{ user.id }}" {{ 'selected' if request.args.get('user_id')|int==user.id }}>{{ user.display_name }}</option>{% endfor %}</select></label>
+  <label class="fin-field"><span>From</span><input name="date_from" type="date" value="{{ request.args.get('date_from','') }}" title="From date"></label>
+  <label class="fin-field"><span>To</span><input name="date_to" type="date" value="{{ request.args.get('date_to','') }}" title="To date"></label>
+  {% endif %}
+  <div class="fin-actions"><button>Search</button>{% if filtered %}<a class="fin-clear" href="{{ request.path }}">Clear</a>{% endif %}</div>
+</form>
+
+<section class="panel table-panel fin-table-panel">
+  <div class="fin-table-head"><h2>{{ title }}</h2><span class="fin-count">{{ result.total }} {{ 'record' if result.total == 1 else 'records' }}{% if filtered %} · filtered{% endif %}</span></div>
+  <div class="fin-table-scroll">
+  <table class="fin-table"><thead><tr><th>Document</th><th>Date</th><th>Party / Customer</th>{% if kind=='SALE' %}<th>Mobile</th><th>User</th>{% endif %}<th>Payment</th>{% if kind!='SALE' %}<th>Branch</th><th>Device</th><th>Status</th>{% endif %}<th class="number">Total</th></tr></thead><tbody>
+  {% for row in result.rows %}{% set p=row.projection or {} %}{% set party=payload(row,'customer_name','vendor_name','category') %}{% set method=payload(row,'payment_method','payment_type') %}
+  <tr>
+    <td>{% if kind=='SALE' %}<a class="doc-link" href="{{ url_for('sale_detail',row_id=row.id) }}">{{ row.document_number or row.global_id[:8] }}</a>{% elif kind=='PURCHASE' %}<a class="doc-link" href="{{ url_for('purchase_detail',row_id=row.id) }}">{{ row.document_number or row.global_id[:8] }}</a>{% else %}<span class="doc-link">{{ row.document_number or row.global_id[:8] }}</span>{% endif %}</td>
+    <td class="fin-muted">{{ display_date(payload(row,'sale_date','purchase_date','expense_date','created_at',default=row.updated_at_utc)) }}</td>
+    <td><span class="party"><span class="party-avatar" aria-hidden="true">{{ (party|string|trim or '?')[:1]|upper }}</span><span class="party-name">{{ party }}</span></span></td>
+    {% if kind=='SALE' %}<td class="fin-muted fin-mono">{{ payload(row,'customer_phone') or customer_mobiles.get(p.get('customer_global_id'),'') or '—' }}</td><td>{{ sale_users.get(p.get('created_by_cloud_user_id')|int,'—') }}</td>{% endif %}
+    <td>{% if method %}<span class="pay-pill pay-{{ method|string|lower|replace(' ','-')|replace('_','-') }}">{{ method }}</span>{% else %}<span class="fin-muted">—</span>{% endif %}</td>
+    {% if kind!='SALE' %}<td>{{ branches.get(row.branch_id,'—') }}</td><td>{{ devices.get(row.global_id,'—') }}</td><td><span class="status">{{ row.status }}</span></td>{% endif %}
+    <td class="number fin-total">{{ currency_symbol }} {{ money(row.amount) }}</td>
+  </tr>
+  {% else %}
+  <tr><td colspan="{{ 8 if kind!='SALE' else 7 }}" class="empty fin-empty"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2h9l5 5v13a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2z"/><path d="M14 2v6h6"/><path d="M9 14h6M9 18h4"/></svg><b>No {{ title|lower }} available.</b>{% if filtered %}<span>Try changing or clearing the filters.</span>{% endif %}</td></tr>
+  {% endfor %}
+  </tbody></table>
+  </div>
+  {% include '_pagination.html' %}
+</section>{% endblock %}

@@ -1,0 +1,29 @@
+{% extends 'base.html' %}
+{% block title %}Stock Transfer · KAANIX{% endblock %}
+{% block content %}
+<div class="page-head fin-head"><div><p class="eyebrow">IMMUTABLE INVENTORY TRANSFER</p><h1>Stock Transfer</h1><p>Posts matching out and in movements in one transaction.</p></div></div>
+{% if error %}<div class="flash error">{{ error }}</div>{% endif %}
+<form class="panel inventory-form stock-transfer-form inv-card" method="post" id="stock-transfer-form">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="product_id" id="product_id">
+  <div class="inv-card-head">
+    <span class="inv-card-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h13l-3-3"/><path d="M20 16H7l3 3"/></svg></span>
+    <div><h2>New transfer</h2><p>Move stock between warehouses. The source warehouse is reduced and the destination is increased together.</p></div>
+  </div>
+  <div class="transfer-route">
+    <label class="fin-field"><span>From Warehouse</span><select name="from_warehouse_id" id="from_warehouse_id" required>{% for w in warehouses %}<option value="{{ w.id }}">{{ w.name }}</option>{% endfor %}</select></label>
+    <span class="transfer-arrow" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M13 6l6 6-6 6"/></svg></span>
+    <label class="fin-field"><span>To Warehouse</span><select name="to_warehouse_id" id="to_warehouse_id" required>{% for w in warehouses %}<option value="{{ w.id }}">{{ w.name }}</option>{% endfor %}</select></label>
+  </div>
+  <div class="form-grid inv-grid transfer-grid">
+    <label class="lookup transfer-product fin-field inv-span-2"><span>Product</span>
+      <input id="product_search" autocomplete="off" placeholder="Search name, barcode, SKU or product code" required data-kaanix-autocomplete data-lookup-url="{{ url_for('stock_transfer_products') }}" data-hidden-id="product_id" data-results-id="product_results" data-status-id="selected_product" data-warehouse-id="from_warehouse_id" data-prompt="Select a product from the results." data-invalid-message="Select a product from the search results before transferring stock.">
+      <small id="selected_product">Select a product from the results.</small><div id="product_results" class="lookup-results" hidden></div>
+    </label>
+    <label class="transfer-quantity fin-field"><span>Quantity</span><input name="quantity" type="number" step="1" min="1" required placeholder="0"></label>
+    <label class="fin-field"><span>Reason</span><select name="reason" required><option value="">Select reason</option>{% for code,label in reasons.items() %}<option value="{{ code }}">{{ label }}</option>{% endfor %}</select></label>
+    <label class="fin-field inv-span-full"><span>Notes <em class="optional">Optional</em></span><textarea name="notes" maxlength="1000" placeholder="Transfer context or condition"></textarea></label>
+  </div>
+  <div class="inv-card-actions"><button class="primary"><svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="M13 6l6 6-6 6"/></svg>Post Transfer</button></div>
+</form>
+{% endblock %}
+{% block scripts %}<script>(function(){var from=document.getElementById('from_warehouse_id'),to=document.getElementById('to_warehouse_id');function update(){Array.from(to.options).forEach(function(option){option.disabled=option.value===from.value});if(to.value===from.value){var next=Array.from(to.options).find(function(option){return !option.disabled});if(next)to.value=next.value}}from.addEventListener('change',update);update()})();</script>{% endblock %}

@@ -1,0 +1,114 @@
+/* =====================================================================
+   KAANIX dashboard home: filter bar, date fields, performance board.
+   ===================================================================== */
+
+/* ---------- Date fields (all pages): calendar icon inside the field ---------- */
+.date-control{position:relative;display:block!important;min-width:0}
+.date-control>input[type=text]{width:100%;padding-right:44px!important}
+.date-control>button{
+  position:absolute!important;top:50%;right:6px;transform:translateY(-50%);
+  width:32px!important;min-width:0!important;height:32px!important;min-height:0!important;padding:0!important;margin:0!important;
+  border:0!important;border-radius:8px!important;background:transparent!important;box-shadow:none!important;
+  color:var(--muted)!important;font-size:0!important;cursor:pointer;filter:none!important}
+.date-control>button::before{
+  content:"";position:absolute;top:50%;left:50%;width:19px;height:19px;transform:translate(-50%,-50%);background:currentColor;
+  -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='4.5' width='18' height='16.5' rx='2.5'/%3E%3Cpath d='M3 9.5h18M8 2.5v4M16 2.5v4'/%3E%3C/svg%3E") center/contain no-repeat;
+          mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='4.5' width='18' height='16.5' rx='2.5'/%3E%3Cpath d='M3 9.5h18M8 2.5v4M16 2.5v4'/%3E%3C/svg%3E") center/contain no-repeat}
+.date-control>button:hover,.date-control>button:focus-visible{background:var(--primary-soft)!important;color:var(--primary-strong)!important;transform:translateY(-50%)!important}
+[dir=rtl] .date-control>input[type=text]{padding-right:12px!important;padding-left:44px!important}
+[dir=rtl] .date-control>button{right:auto;left:6px}
+
+/* ---------- Dashboard filter bar ---------- */
+.dash-filters{
+  position:relative;display:grid;grid-template-columns:minmax(150px,1.1fr) minmax(150px,1fr) minmax(150px,1fr) minmax(180px,1.3fr);
+  gap:12px!important;align-items:end;margin:0 0 18px;padding:14px 16px!important;border-radius:14px!important}
+.dash-field{display:grid;gap:6px;margin:0;min-width:0;font-weight:600}
+.dash-field>span{color:var(--muted);font-size:11.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase}
+.dash-field select,.dash-field input[type=text]{width:100%;height:44px;min-height:44px;border-radius:10px!important}
+.dash-apply{display:none!important}
+.dash-loading{position:absolute;top:12px;right:14px;width:16px;height:16px;border:2px solid var(--line);border-top-color:var(--primary);border-radius:50%;opacity:0;pointer-events:none}
+.dash-filters.is-loading .dash-loading{opacity:1;animation:dash-spin .7s linear infinite}
+.dash-filters.is-loading~.kpi-board,.dash-filters.is-loading~.analytics-grid{opacity:.55;transition:opacity .2s}
+@keyframes dash-spin{to{transform:rotate(360deg)}}
+
+/* ---------- Performance board (one box) ---------- */
+.kpi-board{margin:0 0 18px;padding:0!important;overflow:hidden;border-radius:16px!important}
+.kpi-hero{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-bottom:1px solid var(--line)}
+.kpi-card{
+  --tone:#3b82f6;position:relative;display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto auto auto;column-gap:14px;row-gap:2px;align-items:center;
+  padding:20px 22px;color:var(--ink)!important;text-decoration:none!important;border-right:1px solid var(--line);transition:background .15s}
+.kpi-card:last-child{border-right:0}
+.kpi-card::before{content:"";position:absolute;left:0;right:0;top:0;height:3px;background:var(--tone);opacity:.85}
+.kpi-card:hover,.kpi-card:focus-visible{background:color-mix(in srgb,var(--tone) 6%,transparent)}
+.kpi-icon{grid-row:1/4;display:grid;place-items:center;width:46px;height:46px;border-radius:12px;background:color-mix(in srgb,var(--tone) 13%,transparent);color:var(--tone)}
+.kpi-icon svg{width:23px;height:23px}
+.kpi-label{color:var(--muted);font-size:12.5px;font-weight:600}
+.kpi-card strong{font-size:23px;font-weight:800;line-height:1.15;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kpi-card small{color:var(--muted);font-size:11.5px}
+.tone-blue{--tone:#3b82f6}.tone-green{--tone:#16a34a}.tone-orange{--tone:#f08a24}.tone-purple{--tone:var(--primary)}.tone-red{--tone:#e5484d}
+.tone-red strong{color:#e5484d}
+
+.kpi-groups{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+.kpi-group{padding:16px 20px 14px;border-right:1px solid var(--line);min-width:0}
+.kpi-group:last-child{border-right:0}
+.kpi-group h3{display:flex;align-items:center;gap:9px;margin:0 0 8px;color:var(--ink);font-size:13px;font-weight:700;letter-spacing:.02em}
+.kpi-group-icon{display:grid;place-items:center;width:28px;height:28px;border-radius:8px;background:var(--primary-soft);color:var(--primary-strong)}
+.kpi-group-icon svg{width:16px;height:16px}
+.kpi-row{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:42px;padding:8px 10px;margin:0 -10px;border-radius:9px;color:var(--ink)!important;text-decoration:none!important;transition:background .15s}
+.kpi-row+.kpi-row{border-top:1px dashed var(--line)}
+.kpi-row:hover,.kpi-row:focus-visible{background:var(--surface-2);border-top-color:transparent}
+.kpi-row:hover+.kpi-row{border-top-color:transparent}
+.kpi-row>span{color:var(--muted);font-size:13.5px;min-width:0}
+.kpi-row>b{font-size:15px;font-weight:750;white-space:nowrap}
+.kpi-row>b::after{content:"›";margin-left:9px;color:var(--muted);font-weight:500;opacity:0;transition:opacity .15s}
+.kpi-row:hover>b::after{opacity:1}
+.kpi-badge{display:inline-flex;align-items:center;min-width:28px;justify-content:center;padding:2px 9px;border-radius:999px;background:var(--surface-2)}
+.kpi-row>b.kpi-badge::after{display:none}
+.kpi-badge.is-warn{background:#fff3e0;color:#b45309}
+.kpi-badge.is-danger{background:#fde8e8;color:#c62828}
+body[data-theme="dark"] .kpi-badge.is-warn{background:#4a3313;color:#fbbf68}
+body[data-theme="dark"] .kpi-badge.is-danger{background:#4a1d22;color:#ff9a9a}
+
+/* ---------- Responsive ---------- */
+@media(max-width:1200px){
+  .kpi-hero{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .kpi-card:nth-child(2){border-right:0}
+  .kpi-card:nth-child(-n+2){border-bottom:1px solid var(--line)}
+}
+@media(max-width:980px){
+  .dash-filters{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .kpi-groups{grid-template-columns:1fr}
+  .kpi-group{border-right:0;border-bottom:1px solid var(--line)}
+  .kpi-group:last-child{border-bottom:0}
+}
+@media(max-width:560px){
+  .dash-filters{grid-template-columns:1fr}
+  .kpi-hero{grid-template-columns:1fr}
+  .kpi-card{border-right:0;border-bottom:1px solid var(--line)}
+  .kpi-card:last-child{border-bottom:0}
+}
+@media print{.kpi-row>b::after{display:none}.kpi-card::before{display:none}}
+
+/* Override older global link styles inside the board */
+.kpi-card strong,.kpi-row>b{color:var(--ink)!important}
+.tone-red strong{color:#e5484d!important}
+.kpi-row>span,.kpi-label,.kpi-card small{font-weight:500!important}
+.kpi-card small,.kpi-label,.kpi-row>span{color:var(--muted)!important}
+.kpi-badge.is-warn{color:#b45309!important}.kpi-badge.is-danger{color:#c62828!important}
+body[data-theme="dark"] .kpi-badge.is-warn{color:#fbbf68!important}body[data-theme="dark"] .kpi-badge.is-danger{color:#ff9a9a!important}
+.date-control>input[type=text]{font-size:15px!important}
+
+/* All Reports button: dark, matching the sidebar */
+.btn-reports{gap:8px;padding:10px 18px!important;border:1px solid #ffffff14!important;border-radius:11px!important;
+  background:linear-gradient(135deg,#1e2440 0%,#161b2e 100%)!important;color:#fff!important;
+  box-shadow:0 6px 18px #161b2e40;transition:background .2s,box-shadow .2s,transform .15s!important}
+.btn-reports svg{width:18px;height:18px;color:var(--primary)}
+.btn-reports:hover,.btn-reports:focus-visible{background:linear-gradient(135deg,var(--primary) 0%,var(--primary-strong) 100%)!important;
+  box-shadow:0 10px 24px color-mix(in srgb,var(--primary) 45%,transparent);filter:none!important}
+.btn-reports:hover svg,.btn-reports:focus-visible svg{color:#fff}
+body[data-theme="dark"] .btn-reports{border-color:#ffffff24!important;background:linear-gradient(135deg,#2a3156 0%,#1e2440 100%)!important}
+
+/* All Reports: accent colour as the normal background; hover goes slightly darker */
+.btn-reports,body[data-theme="dark"] .btn-reports{background:linear-gradient(135deg,var(--primary) 0%,var(--primary-strong) 100%)!important;border-color:transparent!important;color:#fff!important;box-shadow:0 8px 20px color-mix(in srgb,var(--primary) 35%,transparent)}
+.btn-reports svg{color:#fff!important}
+.btn-reports:hover,.btn-reports:focus-visible{background:linear-gradient(135deg,var(--primary-strong) 0%,color-mix(in srgb,var(--primary-strong) 80%,#000) 100%)!important;box-shadow:0 12px 26px color-mix(in srgb,var(--primary) 45%,transparent);filter:none!important}

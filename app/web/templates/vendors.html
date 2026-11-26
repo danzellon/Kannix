@@ -1,0 +1,31 @@
+{% extends 'base.html' %}{% block title %}Vendors · KAANIX{% endblock %}{% block content %}
+{% set filtered = request.args.get('q') or request.args.get('active') or request.args.get('payable') %}
+<div class="page-head fin-head"><div><p class="eyebrow">VENDOR PAYABLES</p><h1>Vendors</h1><p>Suppliers you buy from and what you owe them.</p></div><div class="page-actions">{% if can_write %}<a class="action-button" href="{{ url_for('vendor_create') }}"><svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Add Vendor</a>{% endif %}<a class="action-button action-secondary" href="{{ url_for('outstanding_vendors') }}">Outstanding Payables</a></div></div>
+
+<form class="panel filter-bar fin-filters pos-filters">
+  <label class="fin-field fin-search"><span>Search</span><input name="q" value="{{ request.args.get('q','') }}" placeholder="Vendor, phone, code or contact"></label>
+  <label class="fin-field"><span>Status</span><select name="active"><option value="">All statuses</option><option value="active" {% if request.args.get('active') == 'active' %}selected{% endif %}>Active</option><option value="archived" {% if request.args.get('active') == 'archived' %}selected{% endif %}>Archived</option></select></label>
+  <label class="fin-field"><span>Payables</span><select name="payable"><option value="">All payables</option><option value="outstanding" {% if request.args.get('payable') == 'outstanding' %}selected{% endif %}>Outstanding Payable</option><option value="clear" {% if request.args.get('payable') == 'clear' %}selected{% endif %}>No Outstanding</option></select></label>
+  <div class="fin-actions"><button>Search</button>{% if filtered %}<a class="fin-clear" href="{{ request.path }}">Clear</a>{% endif %}</div>
+</form>
+
+<section class="panel table-panel fin-table-panel">
+  <div class="fin-table-head"><h2>Vendor list</h2><span class="fin-count">{{ result.total }} {{ 'vendor' if result.total == 1 else 'vendors' }}{% if filtered %} · filtered{% endif %}</span></div>
+  <div class="fin-table-scroll">
+  <table class="fin-table"><thead><tr><th>Vendor</th><th>Code</th><th>Phone</th><th>Contact</th><th class="number">Outstanding</th><th>Status</th></tr></thead><tbody>
+  {% for row in result.rows %}{% set a=row.attributes or {} %}{% set owed=balances.get(row.global_id,0) %}
+  <tr>
+    <td><a class="party party-link" href="{{ url_for('vendor_detail',row_id=row.id) }}"><span class="party-avatar" aria-hidden="true">{{ (row.name|string|trim or '?')[:1]|upper }}</span><span class="party-name">{{ row.name }}</span></a></td>
+    <td>{% if a.get('vendor_code') %}<span class="ref-chip">{{ a.get('vendor_code') }}</span>{% else %}<span class="fin-muted">—</span>{% endif %}</td>
+    <td class="fin-muted fin-mono">{{ a.get('phone','—') }}</td>
+    <td>{{ a.get('contact','—') }}</td>
+    <td class="number"><span class="amount-due {{ 'is-due' if (owed or 0) > 0 else 'is-clear' }}">{{ currency_symbol }} {{ money(owed) }}</span></td>
+    <td><span class="status-pill {{ 'is-active' if row.is_active else 'is-archived' }}">{{ 'Active' if row.is_active else 'Archived' }}</span></td>
+  </tr>
+  {% else %}
+  <tr><td colspan="6" class="empty fin-empty"><b>No vendors found.</b>{% if filtered %}<span>Try changing or clearing the filters.</span>{% endif %}</td></tr>
+  {% endfor %}
+  </tbody></table>
+  </div>
+  {% include '_pagination.html' %}
+</section>{% endblock %}

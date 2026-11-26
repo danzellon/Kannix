@@ -1,0 +1,81 @@
+{% extends 'base.html' %}{% block title %}Overview · KAANIX{% endblock %}{% block content %}
+{% macro icon(name) -%}
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+{%- if name=='sales' %}<path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/>
+{%- elif name=='profit' %}<circle cx="12" cy="12" r="9"/><path d="M15 9.5c-.5-1-1.6-1.5-3-1.5-1.7 0-3 .9-3 2.2 0 3 6 1.6 6 4.6 0 1.3-1.3 2.2-3 2.2-1.5 0-2.6-.6-3.1-1.6"/><path d="M12 6v2M12 16v2"/>
+{%- elif name=='expense' %}<rect x="2.5" y="6" width="19" height="13" rx="2"/><path d="M2.5 10h19"/><path d="M16 15h2.5"/>
+{%- elif name=='net' %}<path d="M3 3v18h18"/><path d="M7 14l4-4 3 3 5-6"/>
+{%- elif name=='activity' %}<circle cx="9" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/><path d="M2.5 3.5h2.6l2.4 11.2a1.6 1.6 0 0 0 1.6 1.3h8.6a1.6 1.6 0 0 0 1.6-1.2L21 7.5H6.1"/>
+{%- elif name=='balance' %}<path d="M12 3v18"/><path d="M5 7h14"/><path d="M5 7l-3 7a3.5 3.5 0 0 0 6 0z"/><path d="M19 7l-3 7a3.5 3.5 0 0 0 6 0z"/><path d="M8 21h8"/>
+{%- elif name=='inventory' %}<path d="M21 8 12 3 3 8v8l9 5 9-5z"/><path d="M3 8l9 5 9-5"/><path d="M12 13v8"/>
+{%- endif %}</svg>
+{%- endmacro %}
+{% set net_negative = (metrics.net_result or 0) < 0 %}
+<div class="page-head"><div><p class="eyebrow">BUSINESS OVERVIEW</p><h1>Good to see you, {{ current_user.display_name }}</h1></div><a class="action-button btn-reports" href="{{ url_for('reports_index') }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/></svg>All Reports</a></div>
+
+<form class="panel dash-filters no-print" method="get" id="dash-filters">
+  <label class="dash-field"><span>Period</span><select name="period">{% for key,label in [('today','Today'),('yesterday','Yesterday'),('last7','Last 7 Days'),('week','This Week'),('month','This Month'),('last_month','Last Month'),('year','This Year'),('custom','Custom Range')] %}<option value="{{ key }}" {{ 'selected' if period.key==key }}>{{ label }}</option>{% endfor %}</select></label>
+  <label class="dash-field"><span>From</span><input type="date" name="from" value="{{ period.start.isoformat() }}"></label>
+  <label class="dash-field"><span>To</span><input type="date" name="to" value="{{ period.end.isoformat() }}"></label>
+  <label class="dash-field"><span>Branch</span><select name="branch_id"><option value="">All Permitted Branches</option>{% for b in branches %}<option value="{{ b.id }}" {{ 'selected' if selected_branch==b.id }}>{{ b.name }}</option>{% endfor %}</select></label>
+  <button class="dash-apply" type="submit">Apply</button>
+  <span class="dash-loading" aria-hidden="true"></span>
+</form>
+<noscript><style>.dash-apply{display:inline-flex!important}</style></noscript>
+
+<section class="panel kpi-board" aria-label="Business performance">
+  <div class="kpi-hero">
+    <a class="kpi-card tone-blue" href="{{ url_for('sales_report',**drilldown) }}"><span class="kpi-icon">{{ icon('sales') }}</span><span class="kpi-label">Sales</span><strong>{{ currency_symbol }} {{ money(metrics.today_sales) }}</strong><small>{{ metrics.sale_count }} transaction{{ '' if metrics.sale_count == 1 else 's' }}</small></a>
+    <a class="kpi-card tone-green" href="{{ url_for('profit_report',**drilldown) }}"><span class="kpi-icon">{{ icon('profit') }}</span><span class="kpi-label">Gross Profit</span><strong>{{ currency_symbol }} {{ money(metrics.gross_profit) }}</strong><small>Sales minus cost of goods</small></a>
+    <a class="kpi-card tone-orange" href="{{ url_for('expense_report',**drilldown) }}"><span class="kpi-icon">{{ icon('expense') }}</span><span class="kpi-label">Expenses</span><strong>{{ currency_symbol }} {{ money(metrics.expenses) }}</strong><small>Recorded in this period</small></a>
+    <a class="kpi-card {{ 'tone-red' if net_negative else 'tone-purple' }}" href="{{ url_for('profit_report',**drilldown) }}"><span class="kpi-icon">{{ icon('net') }}</span><span class="kpi-label">Net Operating Result</span><strong>{{ currency_symbol }} {{ money(metrics.net_result) }}</strong><small>{{ 'Loss for this period' if net_negative else 'Gross profit minus expenses' }}</small></a>
+  </div>
+  <div class="kpi-groups">
+    <div class="kpi-group">
+      <h3><span class="kpi-group-icon">{{ icon('activity') }}</span>Sales activity</h3>
+      <a class="kpi-row" href="{{ url_for('sales_report',**drilldown) }}"><span>Number of Sales</span><b>{{ metrics.sale_count }}</b></a>
+      <a class="kpi-row" href="{{ url_for('sales_report',**drilldown) }}"><span>Average Sale</span><b>{{ currency_symbol }} {{ money(metrics.average_sale) }}</b></a>
+      <a class="kpi-row" href="{{ url_for('purchase_report',**drilldown) }}"><span>Purchases in Period</span><b>{{ currency_symbol }} {{ money(metrics.purchases) }}</b></a>
+    </div>
+    <div class="kpi-group">
+      <h3><span class="kpi-group-icon">{{ icon('balance') }}</span>Balances</h3>
+      <a class="kpi-row" href="{{ url_for('outstanding_customers',**drilldown) }}"><span>Customer Udhar</span><b>{{ currency_symbol }} {{ money(metrics.outstanding_credit) }}</b></a>
+      <a class="kpi-row" href="{{ url_for('outstanding_vendors',**drilldown) }}"><span>Vendor Payables</span><b>{{ currency_symbol }} {{ money(metrics.outstanding_payables) }}</b></a>
+    </div>
+    <div class="kpi-group">
+      <h3><span class="kpi-group-icon">{{ icon('inventory') }}</span>Inventory</h3>
+      <a class="kpi-row" href="{{ url_for('stock_report',**drilldown) }}"><span>Inventory Cost Value</span><b>{{ currency_symbol }} {{ money(metrics.inventory_cost) }}</b></a>
+      <a class="kpi-row" href="{{ url_for('stock_report',**drilldown) }}"><span>Inventory Retail Value</span><b>{{ currency_symbol }} {{ money(metrics.inventory_retail) }}</b></a>
+      <a class="kpi-row" href="{{ url_for('stock_report',status='low',**drilldown) }}"><span>Low Stock Items</span><b class="kpi-badge {{ 'is-warn' if metrics.low_stock else '' }}">{{ metrics.low_stock }}</b></a>
+      <a class="kpi-row" href="{{ url_for('stock_report',status='out',**drilldown) }}"><span>Out of Stock Items</span><b class="kpi-badge {{ 'is-danger' if metrics.out_stock else '' }}">{{ metrics.out_stock }}</b></a>
+    </div>
+  </div>
+</section>
+{% if metrics.missing_cost_lines %}<div class="analytics-warning">Gross profit is calculated using the recorded cost at the time of each sale. Transactions without historical cost data are excluded from COGS calculations.</div>{% endif %}
+<div class="analytics-grid"><section class="panel"><h2>Sales trend</h2><div id="sales-trend" class="bar-chart"></div></section><section class="panel"><h2>Sales by payment method</h2><div id="payment-chart" class="bar-chart"></div></section></div>
+<section class="panel"><div class="panel-head"><h2>Recent sales</h2><a href="{{ url_for('sales_report') }}">Sales report</a></div>{% for row in recent_sales %}<a class="feed" href="{{ url_for('sale_detail',row_id=row.id) }}"><span><b>{{ row.document_number }}</b><small>{{ payload(row,'customer_name') }}</small></span><strong>{{ currency_symbol }} {{ money(row.amount) }}</strong></a>{% else %}<p class="empty">No sales in this period.</p>{% endfor %}</section>
+{% endblock %}{% block scripts %}<script>function bars(id,data){let max=Math.max(1,...data.map(x=>x[1]));document.getElementById(id).innerHTML=data.length?data.map(x=>`<div class="chart-row"><span>${x[0]}</span><i style="width:${x[1]/max*100}%"></i><b>{{ currency_symbol }} ${x[1].toLocaleString()}</b></div>`).join(''):'<p class="empty">No data in this period.</p>'}bars('sales-trend',{{ trend|tojson }});bars('payment-chart',{{ payments|tojson }});</script>
+<script>
+/* Filters apply on their own: no need to press Apply. */
+(function(){
+  var form=document.getElementById('dash-filters');if(!form)return;
+  var period=form.elements.period,branch=form.elements.branch_id,
+      from=form.querySelector('input[name="from"]'),to=form.querySelector('input[name="to"]'),timer=0;
+  function go(){if(form.classList.contains('is-loading'))return;form.classList.add('is-loading');form.submit()}
+  period.addEventListener('change',function(){
+    if(period.value==='custom'){var first=form.querySelector('.date-control input[type="text"]');if(first)first.focus();return}
+    go();
+  });
+  branch.addEventListener('change',go);
+  function dateChanged(event){
+    if(!event.target.value)return;            /* ignore half-typed dates */
+    clearTimeout(timer);
+    timer=setTimeout(function(){
+      var a=from.value||to.value,b=to.value||from.value;
+      if(a>b){var t=a;a=b;b=t}                /* keep From before To */
+      from.value=a;to.value=b;period.value='custom';go();
+    },350);
+  }
+  from.addEventListener('input',dateChanged);to.addEventListener('input',dateChanged);
+})();
+</script>{% endblock %}

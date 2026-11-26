@@ -1,0 +1,28 @@
+{% extends 'base.html' %}{% block title %}Payment Methods · KAANIX{% endblock %}{% block content %}
+<div class="page-head fin-head"><div><p class="eyebrow">COMPANY SETTINGS</p><h1>Payment Methods</h1><p>One company-wide list used by operational payment screens.</p></div><div class="page-actions"><a class="action-button action-secondary" href="{{ url_for('settings_index') }}">All Settings</a></div></div>
+
+<section class="panel table-panel fin-table-panel inv-section">
+  <div class="inv-section-head">
+    <span class="inv-card-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="5" width="19" height="14" rx="2"/><path d="M2.5 10h19"/><path d="M6 15h4"/></svg></span>
+    <div><h2>Methods</h2><p>Only active methods are offered for new transactions.</p></div>
+    <span class="fin-count">{{ methods|length }} {{ 'method' if methods|length == 1 else 'methods' }}</span>
+  </div>
+  <div class="inv-section-tools" style="grid-template-columns:minmax(0,560px)">
+    <form method="post" class="inv-create"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="action" value="add"><label class="fin-field"><span>New Method Name</span><input name="name" required maxlength="80" placeholder="e.g. JazzCash"></label><button class="primary"><svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Add Payment Method</button></form>
+  </div>
+  <div class="fin-table-scroll">
+  <table class="fin-table inv-table"><thead><tr><th>Method</th><th>Code</th><th>Accounting Type</th><th>Status</th><th>Actions</th></tr></thead><tbody>
+  {% for method in methods %}
+  <tr>
+    <td><form method="post" class="inline inv-rename"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="action" value="rename"><input type="hidden" name="code" value="{{ method.code }}"><input name="name" value="{{ method.name }}" required aria-label="Method name"><button class="row-action">Save Name</button></form></td>
+    <td><span class="ref-chip">{{ method.code }}</span></td>
+    <td><span class="pay-pill pay-{{ 'cash' if method.kind=='CASH' else 'credit' if method.kind=='CREDIT' else 'card' }}">{{ 'Physical drawer cash' if method.kind=='CASH' else 'Receivable / Udhar' if method.kind=='CREDIT' else 'Non-cash' }}</span></td>
+    <td><span class="status-pill {{ 'is-active' if method.active else 'is-archived' }}">{{ 'Active' if method.active else 'Inactive' }}</span></td>
+    <td><form method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="action" value="toggle"><input type="hidden" name="code" value="{{ method.code }}"><button class="row-action {{ 'row-action-danger' if method.active else '' }}">{{ 'Deactivate' if method.active else 'Activate' }}</button></form></td>
+  </tr>
+  {% endfor %}
+  </tbody></table>
+  </div>
+</section>
+<p class="hint-note"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>Historical ONLINE and CHEQUE values remain readable. Only active methods are offered for new transactions.</p>
+{% endblock %}

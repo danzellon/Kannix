@@ -1,0 +1,48 @@
+{% extends 'base.html' %}{% block title %}Reports · KAANIX{% endblock %}{% block content %}
+{% macro icon(name) -%}
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+{%- if name=='sales' %}<path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/>
+{%- elif name=='truck' %}<path d="M3 7h11v9H3z"/><path d="M14 10h4l3 3v3h-7"/><circle cx="7" cy="18" r="1.8"/><circle cx="17" cy="18" r="1.8"/>
+{%- elif name=='profit' %}<circle cx="12" cy="12" r="9"/><path d="M15 9.5c-.5-1-1.6-1.5-3-1.5-1.7 0-3 .9-3 2.2 0 3 6 1.6 6 4.6 0 1.3-1.3 2.2-3 2.2-1.5 0-2.6-.6-3.1-1.6"/><path d="M12 6v2M12 16v2"/>
+{%- elif name=='star' %}<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/>
+{%- elif name=='users' %}<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7"/><path d="M18 14.5a6.5 6.5 0 0 1 3.5 5.5"/>
+{%- elif name=='card' %}<rect x="2.5" y="5" width="19" height="14" rx="2"/><path d="M2.5 10h19"/><path d="M6 15h4"/>
+{%- elif name=='wallet' %}<rect x="2.5" y="6" width="19" height="13" rx="2"/><path d="M2.5 10h19"/><path d="M16 15h2.5"/>
+{%- elif name=='box' %}<path d="M21 8 12 3 3 8v8l9 5 9-5z"/><path d="M3 8l9 5 9-5"/><path d="M12 13v8"/>
+{%- elif name=='tag' %}<path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><circle cx="7.5" cy="7.5" r="1.5"/>
+{%- elif name=='doc' %}<path d="M6 2h9l5 5v13a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2z"/><path d="M14 2v6h6"/><path d="M9 14h6M9 18h4"/>
+{%- elif name=='in' %}<path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M4 21h16"/>
+{%- elif name=='out' %}<path d="M12 21V9"/><path d="M7 14l5-5 5 5"/><path d="M4 3h16"/>
+{%- elif name=='cart' %}<circle cx="9" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/><path d="M2.5 3.5h2.6l2.4 11.2a1.6 1.6 0 0 0 1.6 1.3h8.6a1.6 1.6 0 0 0 1.6-1.2L21 7.5H6.1"/>
+{%- endif %}</svg>
+{%- endmacro %}
+<div class="page-head fin-head"><div><p class="eyebrow">BUSINESS ANALYTICS</p><h1>Reports</h1><p>Authoritative synchronized Cloud data from your permitted branches.</p></div></div>
+{% set groups = [
+  ('Sales & Customers', 'tone-blue', [
+    ('sales_report','Sales Report','Transactions, discount, historical COGS and profit','sales'),
+    ('sales_by_supplier_report','Sales by Supplier','Sales performance grouped by supplying vendor','truck'),
+    ('top_items_report','Top Selling Items','Rank by quantity, revenue or profit','star'),
+    ('top_customers_report','Top Customers','Purchases, sales, average and current Udhar','users'),
+    ('payment_report','Payment Methods','Cash, bank, cheque and Udhar mix','card'),
+    ('customer_invoices_report','Customer Invoices','Invoice-wise customer payments and balances','doc'),
+    ('outstanding_customers','Customer Udhar','Outstanding customer accounts','in')]),
+  ('Profit, Spending & Purchasing', 'tone-green', [
+    ('profit_report','Profit Analysis','Sales, COGS, expenses and operating result','profit'),
+    ('expense_report','Expenses','Filtered expense detail and totals','wallet'),
+    ('purchase_report','Purchases','Filtered posted purchase reporting','cart'),
+    ('outstanding_vendors','Vendor Payables','Outstanding vendor accounts','out')]),
+  ('Inventory', 'tone-orange', [
+    ('stock_report','Stock Valuation','Current, low and out-of-stock valuation','box'),
+    ('products_report','Products Report','Product master, pricing, barcodes and branch stock','tag')])
+] %}
+{% for group_title, tone, items in groups %}
+<section class="hub-group">
+  <h2 class="hub-group-title">{{ group_title }}</h2>
+  <div class="hub-cards">
+    {% for endpoint,title,desc,ico in items %}
+    <a class="panel hub-card {{ tone }}" href="{{ url_for(endpoint) }}"><span class="hub-icon">{{ icon(ico) }}</span><span class="hub-text"><strong>{{ title }}</strong><small>{{ desc }}</small></span><span class="hub-arrow" aria-hidden="true">›</span></a>
+    {% endfor %}
+  </div>
+</section>
+{% endfor %}
+{% endblock %}

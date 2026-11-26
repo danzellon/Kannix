@@ -1,0 +1,20 @@
+{% extends 'base.html' %}
+{% block title %}Stock Transfer · KAANIX{% endblock %}
+{% block content %}
+<div class="page-head"><div><p class="eyebrow">IMMUTABLE INVENTORY TRANSFER</p><h1>Stock Transfer</h1><p>Posts matching out and in movements in one transaction.</p></div></div>
+{% if error %}<div class="flash error">{{ error }}</div>{% endif %}
+<form class="panel inventory-form stock-transfer-form" method="post" id="stock-transfer-form">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="product_id" id="product_id">
+  <div class="form-grid">
+    <label>From Warehouse<select name="from_warehouse_id" id="from_warehouse_id" required>{% for w in warehouses %}<option value="{{ w.id }}">{{ w.name }}</option>{% endfor %}</select></label>
+    <label>To Warehouse<select name="to_warehouse_id" id="to_warehouse_id" required>{% for w in warehouses %}<option value="{{ w.id }}">{{ w.name }}</option>{% endfor %}</select></label>
+    <label class="lookup transfer-product">Product
+      <input id="product_search" autocomplete="off" placeholder="Search name, barcode, SKU or product code" required data-kaanix-autocomplete data-lookup-url="{{ url_for('stock_transfer_products') }}" data-hidden-id="product_id" data-results-id="product_results" data-status-id="selected_product" data-warehouse-id="from_warehouse_id" data-prompt="Select a product from the results." data-invalid-message="Select a product from the search results before transferring stock.">
+      <small id="selected_product">Select a product from the results.</small><div id="product_results" class="lookup-results" hidden></div>
+    </label>
+    <label class="transfer-quantity">Quantity<input name="quantity" type="number" step="1" min="1" required></label>
+    <label>Reason<select name="reason" required><option value="">Select reason</option>{% for code,label in reasons.items() %}<option value="{{ code }}">{{ label }}</option>{% endfor %}</select></label>
+  </div><label>Notes <span class="optional">Optional</span><textarea name="notes" maxlength="1000" placeholder="Transfer context or condition"></textarea></label><button class="primary">Post Transfer</button>
+</form>
+{% endblock %}
+{% block scripts %}<script>(function(){var from=document.getElementById('from_warehouse_id'),to=document.getElementById('to_warehouse_id');function update(){Array.from(to.options).forEach(function(option){option.disabled=option.value===from.value});if(to.value===from.value){var next=Array.from(to.options).find(function(option){return !option.disabled});if(next)to.value=next.value}}from.addEventListener('change',update);update()})();</script>{% endblock %}

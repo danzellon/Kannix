@@ -1,0 +1,442 @@
+{% extends 'base.html' %}
+{% block title %}Customer Invoices · KAANIX{% endblock %}
+{% block body_class %}report-page{% endblock %}
+{% block content %}
+{% with report_title="Customer Invoices", report_period=start.strftime('%d-%m-%Y') ~ ' to ' ~ end.strftime('%d-%m-%Y') %}
+{% include '_report_header.html' %}
+{% endwith %}
+
+<div class="page-head no-print">
+  <div>
+    <h1>Customer Invoices</h1>
+    <p>Invoice-wise payment and outstanding report</p>
+  </div>
+  <button class="action-button" type="button" onclick="window.print()">Print / Save PDF</button>
+</div>
+
+<form class="panel no-print invoice-filters" method="get">
+  <label class="invoice-customer-field">Customer
+    <input type="search" id="customer-search"
+           placeholder="Search customer name or mobile"
+           value="{% if selected %}{{ selected.name }}{% if selected.attributes.get('mobile') %} ({{ selected.attributes.get('mobile') }}){% endif %}{% endif %}"
+           autocomplete="off" required>
+    <input type="hidden" name="customer_id" id="customer-id"
+           value="{{ selected.global_id if selected else '' }}">
+    <div id="customer-results" class="invoice-customer-results" hidden></div>
+  </label>
+  <label>From Date
+    <input type="date" name="from" value="{{ start.isoformat() }}" required>
+  </label>
+  <label>To Date
+    <input type="date" name="to" value="{{ end.isoformat() }}" required>
+  </label>
+  <button class="action-button" type="submit">Generate Report</button>
+</form>
+
+{% if selected %}
+<section class="panel invoice-sheet">
+  <div class="invoice-heading">
+    <h2>{{ selected.name }}</h2>
+    <p>{{ start.strftime('%d-%m-%Y') }} to {{ end.strftime('%d-%m-%Y') }}</p>
+  </div>
+  <table class="invoice-table">
+    <thead>
+      <tr>
+        <th>Date</th><th>Invoice Number</th>
+        <th class="money">Invoice Amount</th>
+        <th class="money">Net Settled</th>
+        <th class="money">Balance</th><th>Status</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for row in rows %}
+      <tr>
+        <td>{{ row.date[8:10] }}-{{ row.date[5:7] }}-{{ row.date[0:4] }}</td>
+        <td>{{ row.number }}</td>
+        <td class="money">{{ "{:,.2f}".format(row.amount) }}</td>
+        <td class="money">{{ "{:,.2f}".format(row.paid) }}</td>
+        <td class="money">{{ "{:,.2f}".format(row.balance) }}</td>
+        <td>{{ row.status }}</td>
+      </tr>
+      {% if row["items"] %}
+      <tr class="invoice-items-row">
+        <td colspan="6">
+          <table class="invoice-items-table">
+            <thead>
+              <tr>
+                <th>Product / Service</th>
+                <th class="money">Qty</th>
+                <th class="money">Rate</th>
+                <th class="money">Discount</th>
+                <th class="money">Amount</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for item in row["items"] %}
+              <tr>
+                <td>{{ item.name }}{% if item.type != "Product" %} ({{ item.type }}){% endif %}</td>
+                <td class="money">{{ "{:,.2f}".format(item.quantity) }}</td>
+                <td class="money">{{ "{:,.2f}".format(item.rate) }}</td>
+                <td class="money">{{ "{:,.2f}".format(item.discount) }}</td>
+                <td class="money">{{ "{:,.2f}".format(item.amount) }}</td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </td>
+      </tr>
+      {% endif %}
+      {% else %}
+      <tr><td colspan="6" class="empty">No invoices found for this period.</td></tr>
+      {% endfor %}
+    </tbody>
+    <tfoot>
+      <tr>
+        <th colspan="2">Total ({{ rows|length }} invoices)</th>
+        <th class="money">{{ "{:,.2f}".format(totals.amount) }}</th>
+        <th class="money">{{ "{:,.2f}".format(totals.paid) }}</th>
+        <th class="money">{{ "{:,.2f}".format(totals.balance) }}</th>
+        <th></th>
+      </tr>
+    </tfoot>
+  </table>
+  
+</section>
+{% endif %}
+
+<div class="invoice-print-footer print-only">Powered by KAANIX</div>
+
+<style>
+.invoice-filters{display:flex;align-items:end;gap:12px;flex-wrap:wrap}
+.invoice-filters label{display:grid;gap:5px;min-width:165px;flex:1}
+.invoice-filters select,.invoice-filters input{width:100%;min-height:38px}
+.invoice-sheet{overflow-x:auto}
+.invoice-heading{margin-bottom:16px}
+.invoice-heading h2{margin:0;font-size:19px}
+.invoice-heading p,.invoice-note{font-size:12px;color:#555}
+.invoice-table{width:100%;border-collapse:collapse;font-size:13px}
+.invoice-table th,.invoice-table td{padding:9px 7px;border-bottom:1px solid #ddd;text-align:left}
+.invoice-table .money{text-align:right;white-space:nowrap}
+.invoice-table tfoot th{font-weight:700;border-top:2px solid #333}
+.invoice-table .empty{text-align:center;padding:25px}
+.invoice-print-footer{display:none}
+@media print{
+  @page{size:A4 portrait;margin:15mm 12mm 18mm}
+  .topbar,.sidebar,.app-footer,.no-print{display:none!important}
+  body,main,.content,.invoice-sheet{background:white!important;color:black!important;box-shadow:none!important}
+  .invoice-sheet{border:0!important;padding:0!important;overflow:visible!important}
+  .invoice-table{font-size:10px}
+  .invoice-table th,.invoice-table td{padding:6px 4px}
+  .invoice-table thead{display:table-header-group}
+  .invoice-table tr{break-inside:avoid}
+  .invoice-print-footer{display:block!important;position:fixed;bottom:-11mm;left:0;right:0;text-align:center;font-size:10px}
+}
+
+@media print {
+  @page { size: A4 portrait; margin: 12mm 12mm 14mm !important; }
+
+  html, body {
+    width: auto !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: visible !important;
+  }
+
+  main.content {
+    margin: 0 !important;
+    padding: 0 !important;
+    width: 100% !important;
+    min-height: 0 !important;
+    display: block !important;
+  }
+
+  .invoice-sheet {
+    width: 100% !important;
+    max-width: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: visible !important;
+    box-sizing: border-box !important;
+  }
+
+  .invoice-table {
+    width: 100% !important;
+    min-width: 0 !important;
+    table-layout: fixed !important;
+    font-size: 8pt !important;
+  }
+
+  .invoice-table th,
+  .invoice-table td {
+    padding: 3px 2px !important;
+    font-size: 8pt !important;
+    overflow-wrap: anywhere;
+  }
+
+  .invoice-print-footer {
+    position: static !important;
+    margin-top: 12mm;
+    text-align: center;
+    font-size: 9pt;
+  }
+}
+
+
+/* Customer Invoices: A4 print corrections */
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 14mm 14mm 18mm !important;
+  }
+
+  html, body.report-page {
+    margin: 0 !important;
+    padding: 0 !important;
+    width: auto !important;
+    overflow: visible !important;
+  }
+
+  body.report-page main.content {
+    display: block !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    width: 100% !important;
+    min-height: 0 !important;
+    overflow: visible !important;
+  }
+
+  body.report-page .report-print-header,
+  body.report-page .invoice-sheet {
+    display: block !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    box-sizing: border-box !important;
+    overflow: visible !important;
+  }
+
+  body.report-page .invoice-table {
+    width: 100% !important;
+    min-width: 0 !important;
+    table-layout: fixed !important;
+    border-collapse: collapse !important;
+  }
+
+  body.report-page .invoice-table th,
+  body.report-page .invoice-table td {
+    padding: 4px 3px !important;
+    font-size: 8pt !important;
+    overflow-wrap: anywhere !important;
+  }
+
+  body.report-page .invoice-print-footer {
+    display: block !important;
+    position: fixed !important;
+    left: 0 !important;
+    right: 0 !important;
+    bottom: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    text-align: center !important;
+    font-size: 9pt !important;
+    background: white !important;
+  }
+}
+
+
+/* Invoice item breakdown */
+.invoice-items-row > td {
+  padding: 3px 12px 12px !important;
+  background: #fafafa;
+}
+.invoice-items-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+.invoice-items-table th,
+.invoice-items-table td {
+  padding: 5px 7px;
+  border-bottom: 1px solid #e5e5e5;
+}
+.invoice-items-table th {
+  background: #f0f0f0;
+}
+.invoice-items-table .money {
+  text-align: right;
+  white-space: nowrap;
+}
+@media print {
+  .invoice-items-row > td {
+    padding: 2mm 3mm 4mm !important;
+    background: white !important;
+  }
+  .invoice-items-table {
+    width: 100% !important;
+    table-layout: fixed !important;
+    font-size: 8pt !important;
+  }
+  .invoice-items-table th,
+  .invoice-items-table td {
+    padding: 2mm 1mm !important;
+    font-size: 8pt !important;
+    overflow-wrap: anywhere !important;
+  }
+  .invoice-print-footer {
+    display: block !important;
+    position: fixed !important;
+    bottom: 0 !important;
+    left: 0 !important;
+    right: 0 !important;
+    text-align: center !important;
+    font-size: 9pt !important;
+  }
+}
+
+
+/* Align Generate Report button with filter inputs */
+@media screen {
+  .invoice-filters > button[type="submit"] {
+    align-self: flex-end;
+    margin-bottom: 0;
+    height: 38px;
+  }
+}
+
+
+/* Final alignment: Generate Report button */
+@media screen {
+  .invoice-filters > button[type="submit"] {
+    align-self: flex-end !important;
+    height: 38px !important;
+    min-height: 38px !important;
+    margin: 0 0 10px 0 !important;
+    transform: translateY(-10px);
+  }
+}
+
+
+/* Fast customer search */
+.invoice-customer-field { position:relative; }
+.invoice-customer-results {
+  position:absolute;
+  top:100%;
+  left:0;
+  right:0;
+  z-index:100;
+  max-height:260px;
+  overflow-y:auto;
+  background:#fff;
+  border:1px solid #ddd;
+  border-radius:6px;
+  box-shadow:0 5px 15px #0002;
+}
+.invoice-customer-results[hidden] { display:none; }
+.invoice-customer-option {
+  display:block;
+  width:100%;
+  padding:10px 12px;
+  border:0;
+  background:white;
+  text-align:left;
+  cursor:pointer;
+  font:inherit;
+}
+.invoice-customer-option:hover { background:#f1f5f9; }
+
+
+/* KAANIX footer: after all report content, never over invoices */
+@media print {
+  body.report-page .invoice-print-footer,
+  .invoice-print-footer {
+    display: block !important;
+    position: static !important;
+    clear: both !important;
+    margin: 12mm 0 0 !important;
+    padding: 4mm 0 0 !important;
+    width: 100% !important;
+    text-align: center !important;
+    background: white !important;
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+  }
+}
+
+</style>
+
+<script>
+(() => {
+  const search = document.getElementById("customer-search");
+  const customerId = document.getElementById("customer-id");
+  const results = document.getElementById("customer-results");
+  const form = search.closest("form");
+  let timer;
+  let controller;
+
+  function closeResults() {
+    results.hidden = true;
+    results.replaceChildren();
+  }
+
+  search.addEventListener("input", () => {
+    customerId.value = "";
+    clearTimeout(timer);
+    if (controller) controller.abort();
+    closeResults();
+
+    const query = search.value.trim();
+    if (query.length < 2) return;
+
+    timer = setTimeout(async () => {
+      controller = new AbortController();
+      try {
+        const response = await fetch(
+          "/reports/customer-invoices/customer-search?q=" +
+          encodeURIComponent(query),
+          {signal: controller.signal}
+        );
+        if (!response.ok) return;
+
+        const customers = await response.json();
+        if (search.value.trim() !== query) return;
+
+        for (const customer of customers) {
+          const button = document.createElement("button");
+          button.type = "button";
+          button.className = "invoice-customer-option";
+          button.textContent = customer.name +
+            (customer.mobile ? " (" + customer.mobile + ")" : "");
+
+          button.addEventListener("click", () => {
+            search.value = button.textContent;
+            customerId.value = customer.id;
+            closeResults();
+          });
+
+          results.appendChild(button);
+        }
+        results.hidden = customers.length === 0;
+      } catch (error) {
+        if (error.name !== "AbortError") console.error(error);
+      }
+    }, 250);
+  });
+
+  document.addEventListener("click", event => {
+    if (!event.target.closest(".invoice-customer-field")) closeResults();
+  });
+
+  form.addEventListener("submit", event => {
+    if (!customerId.value) {
+      event.preventDefault();
+      search.setCustomValidity("Please select a customer from the suggestions");
+      search.reportValidity();
+    }
+  });
+
+  search.addEventListener("input", () => search.setCustomValidity(""));
+})();
+</script>
+
+{% endblock %}

@@ -1,0 +1,43 @@
+{% extends 'base.html' %}{% block title %}Branches · KAANIX{% endblock %}{% block content %}
+<div class="page-head fin-head"><div><p class="eyebrow">BUSINESS STRUCTURE</p><h1>Branches</h1><p>Archiving preserves all historical branch identity.</p></div><div class="page-actions"><a class="action-button" href="#add-branch"><svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Add Branch</a></div></div>
+
+<form class="panel filter-bar fin-filters" style="grid-template-columns:minmax(240px,1fr) auto">
+  <label class="fin-field fin-search"><span>Search</span><input name="q" value="{{ request.args.get('q','') }}" placeholder="Name, code or city"></label>
+  <div class="fin-actions"><button class="action-button">Search</button>{% if request.args.get('q') %}<a class="fin-clear" href="{{ request.path }}">Clear</a>{% endif %}</div>
+</form>
+
+<section class="panel table-panel fin-table-panel">
+  <div class="fin-table-head"><h2>Branches</h2><span class="fin-count">{{ result.total }} {{ 'branch' if result.total == 1 else 'branches' }}</span></div>
+  <div class="fin-table-scroll">
+  <table class="fin-table branch-table"><thead><tr><th>Branch details <small class="th-hint">edit and press Save</small></th><th>Contact</th><th>Status</th><th>Actions</th></tr></thead><tbody>
+  {% for branch in result.rows %}
+  <tr>
+    <td><form class="branch-inline-form branch-edit" method="post" action="{{ url_for('branch_edit',row_id=branch.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input name="name" value="{{ branch.name }}" aria-label="Name" placeholder="Name"><input name="code" value="{{ branch.code }}" placeholder="Code" aria-label="Code"><input name="city" value="{{ branch.city }}" placeholder="City" aria-label="City"><input name="phone" value="{{ branch.phone }}" placeholder="Phone" aria-label="Phone"><input name="address" value="{{ branch.address }}" placeholder="Address" aria-label="Address"><button class="row-action">Save</button></form></td>
+    <td><span class="fin-mono">{{ branch.phone or '—' }}</span><small class="prod-sub">{{ branch.city }}</small></td>
+    <td><span class="status-pill {{ 'is-active' if branch.is_active else 'is-archived' }}">{{ 'Active' if branch.is_active else 'Archived' }}</span></td>
+    <td><form method="post" action="{{ url_for('branch_toggle',row_id=branch.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button class="row-action {{ 'row-action-danger' if branch.is_active else '' }}">{{ 'Archive' if branch.is_active else 'Reactivate' }}</button></form></td>
+  </tr>
+  {% else %}
+  <tr><td colspan="4" class="empty fin-empty"><b>No branches found.</b></td></tr>
+  {% endfor %}
+  </tbody></table>
+  </div>
+  {% include '_pagination.html' %}
+</section>
+
+<section class="panel inventory-form inv-card" id="add-branch">
+  <div class="inv-card-head">
+    <span class="inv-card-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21V8l9-5 9 5v13"/><path d="M7 21v-8h10v8"/><path d="M12 10v4M10 12h4"/></svg></span>
+    <div><h2>Add Branch</h2><p>Create a new shop or location for this company.</p></div>
+  </div>
+  <form method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <div class="form-grid inv-grid">
+      <label class="fin-field inv-span-2"><span>Name</span><input name="name" required placeholder="e.g. Gulberg Branch"></label>
+      <label class="fin-field"><span>Code</span><input name="code" placeholder="e.g. GLB"></label>
+      <label class="fin-field"><span>Phone</span><input name="phone"></label>
+      <label class="fin-field"><span>City</span><input name="city"></label>
+      <label class="fin-field inv-span-2"><span>Address</span><input name="address"></label>
+    </div>
+    <div class="form-actions inv-card-actions" style="margin-top:16px!important"><button class="action-button">Add Branch</button></div>
+  </form>
+</section>{% endblock %}

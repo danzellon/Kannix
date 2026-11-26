@@ -1,0 +1,29 @@
+[Unit]
+Description=KAANIX Cloud Sync API (staging)
+After=network-online.target postgresql.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=kaanix-cloud
+Group=kaanix-cloud
+WorkingDirectory=/opt/kaanix-cloud/cloud
+EnvironmentFile=/etc/kaanix-cloud/staging.env
+# Preserved VPS rollback adapter. Install requirements-vps-fastapi.txt.
+ExecStart=/opt/kaanix-cloud/venv/bin/uvicorn app.main_fastapi:application --factory --host 127.0.0.1 --port 8018 --proxy-headers --forwarded-allow-ips=127.0.0.1
+StandardOutput=append:/var/log/kaanix-cloud/api.log
+StandardError=append:/var/log/kaanix-cloud/api-error.log
+Restart=on-failure
+RestartSec=5
+TimeoutStopSec=30
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/log/kaanix-cloud
+MemoryMax=512M
+TasksMax=128
+LimitNOFILE=8192
+
+[Install]
+WantedBy=multi-user.target
