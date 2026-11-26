@@ -1,0 +1,123 @@
+/* =====================================================================
+   KAANIX compact UI (all pages, loaded last).
+   - Search / filter bars: one row, small fields, label larger than field
+   - Small buttons everywhere
+   - Layout fixes after removing decorative card / stat icons
+   Colours come from theme.css only.
+   ===================================================================== */
+
+:root{--control-height:36px;--filter-field-w:170px;--filter-search-w:240px}
+
+/* ---------- Search / filter bars: label + field typography (all sizes) ---------- */
+.dash-field>span,
+.fin-field>span,
+.dash-filters .dash-field>span,
+.invoice-filters>label,
+.supplier-filter>label,
+.pos-open-fields>label{
+  color:var(--ink)!important;font-size:13px!important;font-weight:700!important;
+  letter-spacing:.04em;text-transform:uppercase;margin:0!important}
+.invoice-filters>label,.supplier-filter>label,.pos-open-fields>label{display:grid;gap:5px}
+
+:is(.dash-filters,.filter-bar,.fin-filters,.analytics-filters,.report-filters,.invoice-filters,.pos-open-fields)
+  :is(input:not([type=hidden]):not([type=checkbox]):not([type=radio]),select){
+  height:var(--control-height)!important;min-height:var(--control-height)!important;
+  padding-top:0!important;padding-bottom:0!important;
+  font-size:12.5px!important;font-weight:400!important;text-transform:none;letter-spacing:0;
+  color:var(--ink)!important;border-radius:8px!important}
+:is(.dash-filters,.filter-bar,.fin-filters,.analytics-filters,.report-filters,.invoice-filters,.pos-open-fields)
+  input::placeholder{font-size:12px!important;color:var(--muted)!important}
+:is(.dash-filters,.filter-bar,.fin-filters,.analytics-filters,.report-filters,.invoice-filters,.pos-open-fields)
+  .date-control>input[type=text]{font-size:12.5px!important;padding-right:36px!important}
+:is(.dash-filters,.filter-bar,.fin-filters,.analytics-filters,.report-filters,.invoice-filters,.pos-open-fields)
+  .date-control>button{width:28px!important;height:28px!important;right:4px}
+:is(.filter-bar,.report-filters) input[name="q"],.filter-bar input[type="search"],.invoice-filters input[type="search"]{
+  padding-left:34px!important;background-position:11px center!important;background-size:15px!important}
+.fin-field>.pos-money{font-size:12.5px!important}
+
+/* ---------- Search / filter bars: one row, small fields (desktop) ---------- */
+@media (min-width:761px){
+  .dash-filters,.filter-bar,.fin-filters,.fin-filters:not(.sales-filter-bar),.sales-filter-bar,
+  .fin-filters.inv-filters-6,.fin-filters.inv-filters-4,.fin-filters.inv-filters-2,
+  .analytics-filters,.report-filters,.invoice-filters,.pos-open-fields,.pos-filters{
+    display:flex!important;flex-wrap:nowrap!important;align-items:flex-end!important;
+    justify-content:flex-start!important;gap:10px!important;grid-template-columns:none!important;
+    overflow-x:auto;padding:12px 14px!important}
+
+  /* every visible field */
+  :is(.dash-filters,.filter-bar,.fin-filters,.analytics-filters,.report-filters,.invoice-filters,.pos-open-fields)>
+    :is(label,.fin-field,.dash-field,input:not([type=hidden]),select,.date-control){
+    flex:0 1 var(--filter-field-w)!important;width:var(--filter-field-w)!important;
+    min-width:110px!important;max-width:var(--filter-field-w)!important;grid-column:auto!important;margin:0!important}
+
+  /* search boxes a little wider */
+  :is(.filter-bar,.fin-filters,.analytics-filters,.report-filters,.invoice-filters)>
+    :is(.fin-search,input[name="q"],input[type="search"],.invoice-customer-field){
+    flex-basis:var(--filter-search-w)!important;width:var(--filter-search-w)!important;max-width:var(--filter-search-w)!important}
+
+  /* controls inside a labelled field fill that field */
+  :is(.fin-field,.dash-field,.invoice-filters>label,.supplier-filter>label,.pos-open-fields>label)
+    :is(input:not([type=hidden]):not([type=checkbox]):not([type=radio]),select,.date-control){width:100%!important;min-width:0!important}
+
+  /* buttons / links / action groups keep their natural size */
+  :is(.dash-filters,.filter-bar,.fin-filters,.analytics-filters,.report-filters,.invoice-filters,.pos-open-fields)>
+    :is(button,a,.fin-actions,.action-button){flex:none!important;width:auto!important;margin:0!important}
+  .report-filters .fin-actions>button{width:auto!important}
+}
+
+/* ---------- Small buttons (all pages) ---------- */
+.action-button,.primary,.filter-bar button,.filter-bar>a,.fin-clear,.analytics-filters button,
+.page-actions button,.page-actions>a,.form-actions button,.form-actions .action-button,
+.pos-open-btn,.btn-reports{
+  min-height:var(--control-height)!important;height:auto!important;
+  padding:6px 13px!important;font-size:13px!important;line-height:1.2!important;
+  border-radius:8px!important;gap:6px}
+.action-compact{min-height:30px!important;padding:4px 10px!important;font-size:12.5px!important}
+.btn-icon{width:15px!important;height:15px!important}
+.btn-reports{box-shadow:none!important}
+.btn-reports svg{width:15px!important;height:15px!important}
+.filter-bar>button:not([type=button])::before,.filter-bar .fin-actions>button::before{width:15px!important;height:15px!important}
+/* the date-picker trigger inside fields is not a regular button */
+.date-control>button{min-height:0!important;padding:0!important;width:32px!important;height:32px!important;font-size:0!important;background:transparent!important;box-shadow:none!important}
+
+/* the sign-in button keeps its full size */
+.login-card button.primary{min-height:46px!important;padding:11px 18px!important;font-size:15px!important}
+
+/* ---------- Dashboard: small stat values ---------- */
+.kpi-card{grid-template-columns:1fr!important;padding:14px 18px!important}
+.kpi-card strong{font-size:19px!important}
+.kpi-label{color:var(--ink)!important;font-size:12.5px!important}
+
+/* ---------- Layout after removing decorative icons ---------- */
+.inv-stat{grid-template-columns:1fr!important;row-gap:2px}
+.pos-open-head,.inv-card-head,.inv-section-head{gap:0}
+.hub-card{gap:10px}
+
+/* ---------- Dropdowns: red hover on options ----------
+   Uses the browser's customizable <select> (Chrome / Edge 135+).
+   Other browsers keep their normal dropdown. */
+@supports (appearance:base-select){
+  select:not([multiple]):not([size]){appearance:base-select;display:inline-flex;align-items:center;justify-content:space-between;gap:6px;cursor:pointer}
+  select:not([multiple]):not([size]) selectedcontent,select:not([multiple]):not([size])>button{display:block;min-width:0;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  select:not([multiple]):not([size]){white-space:nowrap}
+  select:not([multiple]):not([size])::picker-icon{flex:none;color:var(--muted);font-size:10px;transition:transform .15s}
+  select:not([multiple]):not([size]):open::picker-icon{transform:rotate(180deg)}
+  select:not([multiple]):not([size]):hover{border-color:var(--primary)!important}
+  select:not([multiple]):not([size])::picker(select){
+    appearance:base-select;margin-top:4px;padding:4px;max-height:320px;
+    border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink);
+    box-shadow:var(--shadow)}
+  select:not([multiple]):not([size]) option{padding:7px 10px;border-radius:6px;font-size:12.5px;color:var(--ink);background:transparent;cursor:pointer}
+  select:not([multiple]):not([size]) option::checkmark{display:none}
+  select:not([multiple]):not([size]) option:checked{background:var(--primary-soft);color:var(--primary-strong);font-weight:600}
+  select:not([multiple]):not([size]) option:hover,
+  select:not([multiple]):not([size]) option:focus-visible{background:var(--primary)!important;color:var(--c-white)!important;outline:none}
+}
+
+/* ---------- Tables: header labels dark and larger than the rows ----------
+   :not(#kx) only raises priority so this wins over page-specific table styles. */
+@media screen{
+  table th:not(#kx){
+    color:var(--ink)!important;font-size:13.5px!important;font-weight:700!important;letter-spacing:.03em!important}
+  table td:not(#kx){font-size:12.5px!important}
+}

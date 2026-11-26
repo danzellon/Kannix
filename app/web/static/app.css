@@ -14,9 +14,9 @@
 .split-payment-panel {
     margin-top: 12px;
     padding: 14px;
-    border: 1px solid var(--border, #d9dce3);
+    border: 1px solid var(--border, var(--c-gray-200));
     border-radius: 10px;
-    background: var(--panel, #fff);
+    background: var(--panel, var(--c-white));
 }
 
 .split-payment-head {

@@ -40,7 +40,7 @@
   <h2 class="hub-group-title">{{ group_title }}</h2>
   <div class="hub-cards">
     {% for endpoint,label,desc,ico,section in items %}
-    <a class="panel hub-card {{ tone }}" href="{{ url_for(endpoint,section=section) if section else url_for(endpoint) }}"><span class="hub-icon">{{ icon(ico) }}</span><span class="hub-text"><strong>{{ label }}</strong><small>{{ desc }}</small></span><span class="hub-arrow" aria-hidden="true">›</span></a>
+    <a class="panel hub-card {{ tone }}" href="{{ url_for(endpoint,section=section) if section else url_for(endpoint) }}"><span class="hub-text"><strong>{{ label }}</strong><small>{{ desc }}</small></span><span class="hub-arrow" aria-hidden="true">›</span></a>
     {% endfor %}
   </div>
 </section>

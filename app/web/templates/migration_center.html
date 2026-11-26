@@ -3,7 +3,6 @@
 
 <section class="panel inv-card">
   <div class="inv-card-head">
-    <span class="inv-card-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3"/><path d="M7 8l5-5 5 5"/><path d="M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></svg></span>
     <div><h2>New import</h2><p>Upload a CSV or Excel file. You will see a preview before anything is saved.</p></div>
   </div>
   <form method="post" enctype="multipart/form-data"><input type="hidden" name="csrf_token" value="{{ csrf_token }}">
@@ -18,7 +17,6 @@
 
 <section class="panel inv-card">
   <div class="inv-card-head">
-    <span class="inv-card-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2h9l5 5v13a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2z"/><path d="M14 2v6h6"/><path d="M12 12v6M9 15l3 3 3-3"/></svg></span>
     <div><h2>Download templates</h2><p>Start from a template so your columns match what the importer expects.</p></div>
   </div>
   <div class="template-cards tpl-grid">{% for key in schemas %}{% if key != 'purchase_orders' %}<article class="template-card tpl-card"><strong>{{ key|replace('_',' ')|title }}</strong><div><a class="row-action" href="{{ url_for('migration_template',kind=key,fmt='csv') }}">CSV</a><a class="row-action" href="{{ url_for('migration_template',kind=key,fmt='xlsx') }}">Excel</a></div></article>{% endif %}{% endfor %}</div>

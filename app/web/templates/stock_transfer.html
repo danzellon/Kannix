@@ -6,7 +6,6 @@
 <form class="panel inventory-form stock-transfer-form inv-card" method="post" id="stock-transfer-form">
   <input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="product_id" id="product_id">
   <div class="inv-card-head">
-    <span class="inv-card-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h13l-3-3"/><path d="M20 16H7l3 3"/></svg></span>
     <div><h2>New transfer</h2><p>Move stock between warehouses. The source warehouse is reduced and the destination is increased together.</p></div>
   </div>
   <div class="transfer-route">

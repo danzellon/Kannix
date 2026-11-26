@@ -32,7 +32,7 @@
 </section>
 
 <section class="panel table-panel fin-table-panel">
-  <div class="inv-section-head"><span class="inv-card-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="17" r="3"/><circle cx="18" cy="17" r="3"/><path d="M6 17l4-8h5l3 8"/><path d="M10 9 8.5 5H6"/></svg></span><div><p class="eyebrow">RIDER OBLIGATIONS</p><h2>Unpaid Delivery / Rider Payments</h2></div>{% if delivery_result is defined %}<span class="fin-count">{{ delivery_result.total }} unpaid</span>{% endif %}</div>
+  <div class="inv-section-head"><div><p class="eyebrow">RIDER OBLIGATIONS</p><h2>Unpaid Delivery / Rider Payments</h2></div>{% if delivery_result is defined %}<span class="fin-count">{{ delivery_result.total }} unpaid</span>{% endif %}</div>
   <div class="fin-table-scroll">
   <table class="fin-table"><thead><tr><th>Sale</th><th>Sale Date</th><th>Customer</th><th>Mobile</th><th class="number">Delivery Amount</th><th>Age</th><th>Status</th><th>Action</th></tr></thead><tbody>
   {% for item in unpaid_deliveries %}

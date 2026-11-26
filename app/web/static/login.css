@@ -16,9 +16,9 @@ body:has(main.login-shell) .topbar {
   place-items: center;
   padding: 32px 18px !important;
   background:
-    radial-gradient(ellipse 60% 50% at 15% 10%, #e3061333 0%, transparent 70%),
-    radial-gradient(ellipse 55% 45% at 90% 95%, #ffffff12 0%, transparent 70%),
-    linear-gradient(140deg, #111111 0%, #242424 48%, #303030 75%, #151515 100%) !important;
+    radial-gradient(ellipse 60% 50% at 15% 10%, color-mix(in srgb,var(--c-red) 20%,transparent) 0%, transparent 70%),
+    radial-gradient(ellipse 55% 45% at 90% 95%, color-mix(in srgb,var(--c-white) 7%,transparent) 0%, transparent 70%),
+    linear-gradient(140deg, var(--c-charcoal-900) 0%, var(--c-charcoal) 48%, var(--c-charcoal-600) 75%, var(--c-charcoal-900) 100%) !important;
 }
 
 .login-shell .flash {
@@ -30,11 +30,11 @@ body:has(main.login-shell) .topbar {
 .login-card {
   width: min(420px, 100%) !important;
   padding: 40px 38px 36px !important;
-  background: #ffffff !important;
-  color: #242424 !important;
-  border: 1px solid #ffffff22 !important;
+  background: var(--c-white) !important;
+  color: var(--c-charcoal) !important;
+  border: 1px solid color-mix(in srgb,var(--c-white) 13%,transparent) !important;
   border-radius: 20px !important;
-  box-shadow: 0 30px 80px #00000073, 0 0 0 1px #ffffff10 !important;
+  box-shadow: 0 30px 80px color-mix(in srgb,var(--c-black) 45%,transparent), 0 0 0 1px color-mix(in srgb,var(--c-white) 6%,transparent) !important;
   text-align: center;
   animation: kx-login-in .35s ease-out;
 }
@@ -52,7 +52,7 @@ body:has(main.login-shell) .topbar {
 
 .login-card .eyebrow {
   margin: 0 0 6px;
-  color: #e30613 !important;
+  color: var(--c-red) !important;
   font-size: 12px;
   font-weight: 700;
   letter-spacing: .16em;
@@ -60,14 +60,14 @@ body:has(main.login-shell) .topbar {
 
 .login-card h1 {
   margin: 0 0 6px;
-  color: #242424 !important;
+  color: var(--c-charcoal) !important;
   font-size: 28px;
   line-height: 1.15;
 }
 
 .login-card .muted {
   margin: 0 0 26px;
-  color: #707070 !important;
+  color: var(--c-gray-500) !important;
   font-size: 14.5px;
 }
 
@@ -86,7 +86,7 @@ body:has(main.login-shell) .topbar {
   display: grid;
   gap: 7px;
   margin: 0;
-  color: #333333 !important;
+  color: var(--c-charcoal-600) !important;
   font-size: 13.5px;
   font-weight: 600;
 }
@@ -95,24 +95,24 @@ body:has(main.login-shell) .topbar {
   width: 100%;
   height: 48px;
   padding: 0 14px;
-  border: 1px solid #dedede !important;
+  border: 1px solid var(--c-gray-200) !important;
   border-radius: 11px !important;
-  background: #f7f7f7 !important;
-  color: #242424 !important;
+  background: var(--c-gray-25) !important;
+  color: var(--c-charcoal) !important;
   font-size: 15px;
   outline: none;
   transition: border-color .15s, box-shadow .15s, background .15s;
 }
 
 .login-card input:focus {
-  border-color: #e30613 !important;
-  background: #ffffff !important;
-  box-shadow: 0 0 0 4px #e306132e;
+  border-color: var(--c-red) !important;
+  background: var(--c-white) !important;
+  box-shadow: 0 0 0 4px color-mix(in srgb,var(--c-red) 18%,transparent);
 }
 
 .login-card input:-webkit-autofill {
-  -webkit-box-shadow: 0 0 0 40px #f7f7f7 inset !important;
-  -webkit-text-fill-color: #242424 !important;
+  -webkit-box-shadow: 0 0 0 40px var(--c-gray-25) inset !important;
+  -webkit-text-fill-color: var(--c-charcoal) !important;
 }
 
 .login-card button.primary {
@@ -122,17 +122,17 @@ body:has(main.login-shell) .topbar {
   border: 0 !important;
   border-radius: 11px;
   cursor: pointer;
-  background: linear-gradient(135deg, #e30613, #b8000b) !important;
-  color: #ffffff !important;
+  background: linear-gradient(135deg, var(--c-red), var(--c-red-700)) !important;
+  color: var(--c-white) !important;
   font-size: 15.5px;
   font-weight: 700;
-  box-shadow: 0 10px 24px #e3061340;
+  box-shadow: 0 10px 24px color-mix(in srgb,var(--c-red) 25%,transparent);
   transition: transform .12s, box-shadow .15s, filter .15s;
 }
 
 .login-card button.primary:hover {
   filter: brightness(1.06);
-  box-shadow: 0 14px 30px #e3061350;
+  box-shadow: 0 14px 30px color-mix(in srgb,var(--c-red) 31%,transparent);
 }
 
 .login-card button.primary:active {
@@ -149,7 +149,7 @@ body:has(main.login-shell) .topbar {
    The text is hidden and an eye / eye-off icon is drawn instead. */
 .password-eye {
   font-size: 0 !important;
-  color: #707070;
+  color: var(--c-gray-500);
   display: grid !important;
   place-items: center;
 }
@@ -170,12 +170,12 @@ body:has(main.login-shell) .topbar {
 
 .password-eye:hover,
 .password-eye:focus-visible {
-  color: #b8000b;
+  color: var(--c-red-700);
 }
 
 .login-card .password-eye:hover,
 .login-card .password-eye:focus-visible {
-  background: #e306131f !important;
+  background: color-mix(in srgb,var(--c-red) 12%,transparent) !important;
 }
 
 /* Keep the eye button vertically centred inside the input */
@@ -221,7 +221,7 @@ body:has(main.login-shell) .topbar {
 
 .forgot-link,
 .back-link {
-  color: #b8000b !important;
+  color: var(--c-red-700) !important;
   font-size: 13.5px;
   font-weight: 650;
   text-decoration: none !important;
@@ -231,14 +231,14 @@ body:has(main.login-shell) .topbar {
 
 .forgot-link:hover,
 .back-link:hover {
-  color: #e30613 !important;
+  color: var(--c-red) !important;
   text-decoration: underline !important;
 }
 
 .forgot-link:focus-visible,
 .back-link:focus-visible {
   outline: none;
-  box-shadow: 0 0 0 3px #e3061340;
+  box-shadow: 0 0 0 3px color-mix(in srgb,var(--c-red) 25%,transparent);
 }
 
 .forgot-icon {
@@ -248,8 +248,8 @@ body:has(main.login-shell) .topbar {
   height: 64px;
   margin: 0 auto 14px;
   border-radius: 18px;
-  background: #fde8e9;
-  color: #e30613;
+  background: var(--c-red-50);
+  color: var(--c-red);
 }
 
 .forgot-icon svg {
@@ -259,15 +259,15 @@ body:has(main.login-shell) .topbar {
 
 .forgot-error {
   margin: -8px 0 0;
-  color: #d93a3f;
+  color: var(--c-red-500);
   font-size: 13px;
   font-weight: 600;
   text-align: left;
 }
 
 .login-card input[aria-invalid="true"] {
-  border-color: #e5484d !important;
-  box-shadow: 0 0 0 4px #e5484d22 !important;
+  border-color: var(--c-red-500) !important;
+  box-shadow: 0 0 0 4px color-mix(in srgb,var(--c-red-500) 13%,transparent) !important;
 }
 
 .forgot-notice {
@@ -276,10 +276,10 @@ body:has(main.login-shell) .topbar {
   align-items: flex-start;
   margin-top: 16px;
   padding: 12px 14px;
-  border: 1px solid #f5d49a;
+  border: 1px solid var(--c-orange-300);
   border-radius: 12px;
-  background: #fff8eb;
-  color: #8a5a0a;
+  background: var(--c-orange-50);
+  color: var(--c-orange-700);
   text-align: left;
 }
 

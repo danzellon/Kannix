@@ -1,0 +1,115 @@
+/* =====================================================================
+   KAANIX THEME — the ONE place colours are defined.
+   Brand colours come from the KAANIX logo: red #e30613 + charcoal #242424.
+   Every other stylesheet uses var(--...) from this file. To recolour the
+   app, change the values here only.
+   ===================================================================== */
+
+:root{
+  /* ---- Brand palette (from the logo) ---- */
+  --c-red:#e30613;
+  --c-red-700:#b8000b;
+  --c-red-800:#b4232f;
+  --c-red-600:#c62828;
+  --c-red-500:#e5484d;
+  --c-red-400:#ff626b;
+  --c-red-300:#ff9a9a;
+  --c-red-200:#ffb8bd;
+  --c-red-50:#fde8e9;
+  --c-red-900:#4a1d25;
+
+  --c-charcoal:#242424;
+  --c-charcoal-900:#111111;
+  --c-charcoal-850:#171717;
+  --c-charcoal-800:#222222;
+  --c-charcoal-700:#2c2c2c;
+  --c-charcoal-600:#303030;
+  --c-charcoal-500:#393939;
+
+  /* ---- Neutrals ---- */
+  --c-white:#ffffff;
+  --c-black:#000000;
+  --c-gray-600:#555555;
+  --c-gray-500:#707070;
+  --c-gray-400:#888888;
+  --c-gray-300:#b8b8b8;
+  --c-gray-200:#e2e2e2;
+  --c-gray-100:#eeeeee;
+  --c-gray-50:#f2f2f2;
+  --c-gray-25:#f7f7f7;
+  --c-paper:#f5f5f5;
+
+  /* ---- Status colours (success / warning / info / misc) ---- */
+  --c-green:#16a34a;
+  --c-green-700:#137a4b;
+  --c-green-300:#6ee0a6;
+  --c-green-50:#e7f6ee;
+  --c-green-900:#123a29;
+  --c-orange:#f08a24;
+  --c-orange-700:#b45309;
+  --c-orange-300:#ffbf70;
+  --c-orange-50:#fff3e0;
+  --c-orange-900:#45300f;
+  --c-blue:#3b82f6;
+  --c-blue-700:#2458c6;
+  --c-blue-300:#8db4ff;
+  --c-blue-50:#e8f0fe;
+  --c-blue-900:#182c52;
+  --c-violet:#6d3fc9;
+  --c-violet-300:#c4b0ff;
+  --c-violet-50:#f1e9ff;
+  --c-violet-900:#2e2350;
+  --c-teal:#0f7383;
+  --c-teal-300:#72d6e3;
+  --c-teal-50:#e6f6f8;
+  --c-teal-900:#113a40;
+}
+
+/* ---- Semantic theme: light ---- */
+:root,
+body,
+body[data-accent],
+body[data-theme="light"],
+body[data-theme="light"][data-accent]{
+  --ink:var(--c-charcoal);
+  --muted:var(--c-gray-500);
+  --paper:var(--c-paper);
+  --line:var(--c-gray-200);
+  --white:var(--c-white);
+  --surface:var(--c-white);
+  --surface-2:var(--c-gray-25);
+  --surface-hover:var(--c-red-50);
+  --primary:var(--c-red);
+  --primary-strong:var(--c-red-700);
+  --primary-soft:var(--c-red-50);
+  --green:var(--c-red);       /* legacy name: brand accent */
+  --lime:var(--c-red-50);     /* legacy name: brand soft */
+  --danger:var(--c-red-800);
+  --success:var(--c-green);
+  --topbar:var(--c-charcoal);
+  --topbar-text:var(--c-white);
+  --shadow:0 8px 28px color-mix(in srgb,var(--c-charcoal) 7%,transparent);
+}
+
+/* ---- Semantic theme: dark ---- */
+body[data-theme="dark"],
+body[data-theme="dark"][data-accent]{
+  --ink:var(--c-gray-50);
+  --muted:var(--c-gray-300);
+  --paper:var(--c-charcoal-850);
+  --line:var(--c-charcoal-500);
+  --white:var(--c-charcoal-800);
+  --surface:var(--c-charcoal-800);
+  --surface-2:var(--c-charcoal-700);
+  --surface-hover:var(--c-charcoal-500);
+  --primary:var(--c-red-400);
+  --primary-strong:var(--c-red-200);
+  --primary-soft:var(--c-red-900);
+  --green:var(--c-red);
+  --lime:var(--c-red-900);
+  --danger:var(--c-red-300);
+  --success:var(--c-green-300);
+  --topbar:var(--c-charcoal-900);
+  --topbar-text:var(--c-white);
+  --shadow:0 10px 34px color-mix(in srgb,var(--c-black) 33%,transparent);
+}
