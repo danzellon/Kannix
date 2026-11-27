@@ -53,6 +53,10 @@
   /* search boxes a little wider */
   :is(.filter-bar,.fin-filters,.analytics-filters,.report-filters,.invoice-filters)>
     :is(.fin-search,input[name="q"],input[type="search"],.invoice-customer-field){
+    flex-basis:var(--filter-search-w)!important;width:var(--filter-search-w)!important;max-width:var(--filter-search-w)!important;min-width:var(--filter-search-w)!important}
+
+  /* Stock History: movement names are long ("Sale Return — Restocked") */
+  .fin-filters>:is(label,.fin-field):has(select[name="movement_type"]){
     flex-basis:var(--filter-search-w)!important;width:var(--filter-search-w)!important;max-width:var(--filter-search-w)!important}
 
   /* controls inside a labelled field fill that field */
@@ -68,6 +72,11 @@
   :is(.dash-filters,.filter-bar,.fin-filters,.analytics-filters,.report-filters,.invoice-filters,.pos-open-fields)>
     :is(label,.fin-field,.dash-field):has(select[name="branch_id"]){
     flex-basis:240px!important;width:240px!important;max-width:240px!important;min-width:240px!important}
+
+  /* Category field wider so "All Categories" and long category names fit */
+  :is(.dash-filters,.filter-bar,.fin-filters,.analytics-filters,.report-filters,.invoice-filters,.pos-open-fields)>
+    :is(label,.fin-field,.dash-field):has(select[name="category"],select[name="category_id"]){
+    flex-basis:200px!important;width:200px!important;max-width:200px!important;min-width:200px!important}
 }
 
 /* ---------- Small buttons (all pages) ---------- */
@@ -126,3 +135,20 @@
     color:var(--ink)!important;font-size:13.5px!important;font-weight:700!important;letter-spacing:.03em!important}
   table td:not(#kx){font-size:12.5px!important}
 }
+
+/* ---------- Categories & Brands: "New ..." + search/status on one aligned row ---------- */
+@media (min-width:761px){
+  .inv-section-tools{display:flex!important;flex-wrap:wrap;align-items:flex-end!important;gap:10px!important;grid-template-columns:none!important}
+  .inv-section-tools>.inv-create{display:flex!important;align-items:flex-end!important;gap:10px!important;flex:0 0 auto}
+  .inv-section-tools>.inv-create>.fin-field{width:var(--filter-search-w)!important;margin:0!important}
+  .inv-section-tools>.inv-create input:not([type=hidden]){
+    height:var(--control-height)!important;min-height:var(--control-height)!important;
+    padding-top:0!important;padding-bottom:0!important;font-size:12.5px!important;border-radius:8px!important}
+  .inv-section-tools>.inv-create>.primary{height:var(--control-height)!important;min-height:var(--control-height)!important}
+  .inv-section-tools>.inv-inline-filters{padding:0!important;margin:0!important;overflow:visible!important;flex:0 1 auto}
+}
+
+/* ---------- Print / download icons on action buttons (static/action-icons.js) ---------- */
+.has-action-icon{display:inline-flex!important;align-items:center;justify-content:center}
+.has-action-icon>svg{flex:none;width:15px;height:15px}
+@media print{.has-action-icon>svg{display:none}}

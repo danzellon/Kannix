@@ -2,7 +2,7 @@
 {% block title %}Customer Invoices · KAANIX{% endblock %}
 {% block body_class %}report-page{% endblock %}
 {% block content %}
-{% with report_title="Customer Invoices", report_period=start.strftime('%d-%m-%Y') ~ ' to ' ~ end.strftime('%d-%m-%Y') %}
+{% with report_title="Customer Invoices" %}
 {% include '_report_header.html' %}
 {% endwith %}
 
@@ -14,9 +14,9 @@
   <button class="action-button" type="button" onclick="window.print()">Print / Save PDF</button>
 </div>
 
-<form class="panel no-print invoice-filters" method="get">
+<form class="panel no-print invoice-filters" method="get" data-auto-require="customer_id">
   <label class="invoice-customer-field">Customer
-    <input type="search" id="customer-search"
+    <input type="search" id="customer-search" data-auto-filter="skip"
            placeholder="Search customer name or mobile"
            value="{% if selected %}{{ selected.name }}{% if selected.attributes.get('mobile') %} ({{ selected.attributes.get('mobile') }}){% endif %}{% endif %}"
            autocomplete="off" required>
@@ -311,8 +311,8 @@
     align-self: flex-end !important;
     height: 38px !important;
     min-height: 38px !important;
-    margin: 0 0 10px 0 !important;
-    transform: translateY(-10px);
+    margin: 0 !important;
+    transform: none !important;
   }
 }
 
@@ -412,6 +412,7 @@
             search.value = button.textContent;
             customerId.value = customer.id;
             closeResults();
+            customerId.dispatchEvent(new Event("change", {bubbles: true}));
           });
 
           results.appendChild(button);
