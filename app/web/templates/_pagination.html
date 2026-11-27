@@ -10,3 +10,4 @@
   </div>
   <label>Rows <select onchange="location.href=this.value">{% for size in (25,50,100) %}<option value="{{ pagination_url(1,size) }}" {{ 'selected' if result.per_page==size }}>{{ size }}</option>{% endfor %}</select></label>
 </nav>
+     

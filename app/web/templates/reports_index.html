@@ -21,6 +21,7 @@
   ('Sales & Customers', 'tone-blue', [
     ('sales_report','Sales Report','Transactions, discount, historical COGS and profit','sales'),
     ('sales_by_supplier_report','Sales by Supplier','Sales performance grouped by supplying vendor','truck'),
+    (None,'Sales by Customer','Sales performance grouped by customer','users'),
     ('top_items_report','Top Selling Items','Rank by quantity, revenue or profit','star'),
     ('top_customers_report','Top Customers','Purchases, sales, average and current Udhar','users'),
     ('payment_report','Payment Methods','Cash, bank, cheque and Udhar mix','card'),
@@ -40,7 +41,7 @@
   <h2 class="hub-group-title">{{ group_title }}</h2>
   <div class="hub-cards">
     {% for endpoint,title,desc,ico in items %}
-    <a class="panel hub-card {{ tone }}" href="{{ url_for(endpoint) }}"><span class="hub-text"><strong>{{ title }}</strong><small>{{ desc }}</small></span><span class="hub-arrow" aria-hidden="true">›</span></a>
+    {% if endpoint %}<a class="panel hub-card {{ tone }}" href="{{ url_for(endpoint) }}"><span class="hub-text"><strong>{{ title }}</strong><small>{{ desc }}</small></span><span class="hub-arrow" aria-hidden="true">›</span></a>{% else %}<div class="panel hub-card {{ tone }}"><span class="hub-text"><strong>{{ title }}</strong><small>{{ desc }}</small></span><span class="hub-arrow" aria-hidden="true">›</span></div>{% endif %}
     {% endfor %}
   </div>
 </section>
