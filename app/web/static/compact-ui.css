@@ -63,6 +63,11 @@
   :is(.dash-filters,.filter-bar,.fin-filters,.analytics-filters,.report-filters,.invoice-filters,.pos-open-fields)>
     :is(button,a,.fin-actions,.action-button){flex:none!important;width:auto!important;margin:0!important}
   .report-filters .fin-actions>button{width:auto!important}
+
+  /* Branch field wider so "All Permitted Branches" fits */
+  :is(.dash-filters,.filter-bar,.fin-filters,.analytics-filters,.report-filters,.invoice-filters,.pos-open-fields)>
+    :is(label,.fin-field,.dash-field):has(select[name="branch_id"]){
+    flex-basis:240px!important;width:240px!important;max-width:240px!important;min-width:240px!important}
 }
 
 /* ---------- Small buttons (all pages) ---------- */
